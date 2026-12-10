@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Save, CheckCircle, Clock, Shield, Sparkles } from 'lucide-react';
+import { Save, CheckCircle, Clock, Shield, Sparkles, Share2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Select from '../components/common/Select';
 import ReportModal from '../components/intelligence/ReportModal';
@@ -63,6 +63,8 @@ const AdvisoryBuilder = () => {
     });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [publishing, setPublishing] = useState(false);
+    const [mispEvent, setMispEvent] = useState(null);
 
     const fetchAdvisory = useCallback(async () => {
         if (id === 'new') {
@@ -82,6 +84,10 @@ const AdvisoryBuilder = () => {
             }
 
             const data = res.data;
+
+            if (data.mispEventId) {
+                setMispEvent({ id: data.mispEventId, publishedAt: data.mispPublishedAt });
+            }
 
             if (data.contentJson) {
                 try {
@@ -176,30 +182,67 @@ const AdvisoryBuilder = () => {
         });
     };
 
+    const buildSavePayload = (isDraft = false) => {
+        const severityMap = { 'Low': 0, 'Medium': 1, 'High': 2, 'Critical': 3 };
+        const payload = {
+            id: id === 'new' ? null : id,
+            title: advisory.metadata.title,
+            classification: `TLP:${advisory.metadata.tlp}`,
+            contentJson: JSON.stringify(advisory),
+            status: isDraft ? 0 : 1
+        };
+        if (!isDraft) {
+            payload.executiveSummary = advisory.executive_summary.body;
+            payload.technicalDetails = advisory.threat_analysis.intro;
+            payload.severity = severityMap[advisory.assessment.risk_rating.selected] ?? 1;
+            payload.attackVector = advisory.threat_analysis.attack_chain[0]?.label || '';
+            // Persist the structured sections so reports and MISP publishing have real data.
+            payload.iocs = advisory.iocs.entries.map(e => e.indicator).filter(Boolean);
+            payload.recommendations = advisory.remediation.entries.map(e => e.description).filter(Boolean);
+            payload.references = advisory.references.entries
+                .map(e => e.url || e.title || '')
+                .filter(Boolean);
+        }
+        if (id === 'new') delete payload.id;
+        return payload;
+    };
+
+    const persistAdvisory = async (isDraft = false) => {
+        const endpoint = isDraft ? '/api/advisories/draft' : '/api/advisories/update';
+        const response = await axios.post(endpoint, buildSavePayload(isDraft));
+        return response;
+    };
+
     const handleSave = async (isDraft = false) => {
         setSaving(true);
         try {
-            const endpoint = isDraft ? '/api/advisories/draft' : '/api/advisories/update';
-            const severityMap = { 'Low': 0, 'Medium': 1, 'High': 2, 'Critical': 3 };
-            const payload = {
-                id: id === 'new' ? null : id,
-                title: advisory.metadata.title,
-                classification: `TLP:${advisory.metadata.tlp}`,
-                contentJson: JSON.stringify(advisory),
-                status: isDraft ? 0 : 1
-            };
-            if (!isDraft) {
-                payload.executiveSummary = advisory.executive_summary.body;
-                payload.severity = severityMap[advisory.assessment.risk_rating.selected] || 1;
-            }
-            if (id === 'new') delete payload.id;
-
-            const response = await axios.post(endpoint, payload);
+            const response = await persistAdvisory(isDraft);
             toast.success(isDraft ? 'Draft saved' : 'Advisory published');
             if (isDraft && id === 'new' && response.data.id) navigate(`/advisories/${response.data.id}`, { replace: true });
             else if (!isDraft) navigate('/advisories', { replace: true });
         } catch (e) { toast.error(e.message); }
         finally { setSaving(false); }
+    };
+
+    const handlePublishToMisp = async () => {
+        if (id === 'new') {
+            toast.error('Save the advisory before publishing it to MISP.');
+            return;
+        }
+        setPublishing(true);
+        try {
+            // Persist first so MISP receives the current edits, then share.
+            await persistAdvisory(false);
+            const res = await axios.post(`/api/integrations/misp/publish/${id}`);
+            setMispEvent({ id: res.data.eventId, url: res.data.url, publishedAt: new Date() });
+            toast.success(res.data.created
+                ? `Published to MISP as event #${res.data.eventId}`
+                : `Updated MISP event #${res.data.eventId}`);
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'MISP publish failed.');
+        } finally {
+            setPublishing(false);
+        }
     };
 
     const handlePreview = async () => {
@@ -413,6 +456,10 @@ const AdvisoryBuilder = () => {
                         <Sparkles size={16} /> Smart Extract
                     </button>
                     <button className={styles.secondaryButton} onClick={handlePreview}>Preview</button>
+                    <button className={styles.secondaryButton} onClick={handlePublishToMisp} disabled={publishing}
+                        title="Share this advisory as a MISP event">
+                        <Share2 size={16} /> {publishing ? 'Sharing…' : mispEvent ? `MISP #${mispEvent.id}` : 'Publish to MISP'}
+                    </button>
                     <button className={styles.generateButton} onClick={() => setReportModalOpen(true)} disabled={generating}>
                         {generating ? 'Finalizing...' : 'Generate Report'}
                     </button>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
-import { ArrowRight, Trash2, Clock, AlertCircle, RotateCw, ArrowUp, CheckCheck, X, Layers, Zap, Database, Download, Filter, ChevronDown, ArrowUpDown, SlidersHorizontal, LogIn } from 'lucide-react';
+import { ArrowRight, Trash2, Clock, AlertCircle, RotateCw, ArrowUp, CheckCheck, X, Layers, Zap, Database, Download, Filter, ChevronDown, ArrowUpDown, SlidersHorizontal, LogIn, Share2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
@@ -110,7 +110,7 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
                 <div className={styles.cardHeader}>
                     <div className={styles.cardHeaderLeft}>
                         <span className={styles.categoryBadge}>{category}</span>
-                        <span className={styles.classificationBadge}>TLP:AMBER</span>
+                        <span className={styles.classificationBadge}>{isPublic ? 'TLP:CLEAR' : 'TLP:AMBER'}</span>
                         <span className={styles.confidenceBadge}>{getConfidenceLabel(score)}</span>
                         <span className={styles.cardTimestamp}><Clock size={11}/> {safeFormatDate(threat.firstSeen || threat.ingestedAt)}</span>
                     </div>
@@ -350,6 +350,17 @@ const ThreatsView = ({ isPublic = false }) => {
         catch { toast.error('Purge failed', { id: tid }); }
     };
 
+    const handleMispSync = async () => {
+        const tid = toast.loading('Pulling shared MISP events...');
+        try {
+            const res = await axios.post('/api/integrations/misp/sync');
+            toast.success(res.data.message || 'MISP sync complete', { id: tid });
+            fetchThreats();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'MISP sync failed', { id: tid });
+        }
+    };
+
     if (loading) return (
         <div className={styles.container}>
             {/* Header skeleton */}
@@ -485,6 +496,7 @@ const ThreatsView = ({ isPublic = false }) => {
                         ) : (
                             <>
                                 <button className={styles.headerActionButton} onClick={handlePurge} title="Clean DB"><Database size={14}/></button>
+                                <button className={styles.headerActionButton} onClick={handleMispSync} title="Sync from MISP"><Share2 size={14}/></button>
                                 <button className={styles.headerIngestButton} onClick={handleIngest}><Zap size={12}/> Ingest Live Data</button>
                             </>
                         )}

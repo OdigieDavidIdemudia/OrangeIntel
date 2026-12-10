@@ -91,6 +91,7 @@ public class ThreatService : IThreatService
             CreatedById = "system",
             CreatedAt = DateTime.UtcNow,
             Status = AdvisoryStatus.Draft,
+            IOCs = threat.Indicators?.Select(i => i.IndicatorValue).Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().ToList() ?? new List<string>(),
             RecommendedActions = "1. Block the listed indicators in all perimeter firewalls and proxies.\n2. Search historical logs (SIEM) for any traffic to/from these indicators.\n3. Quarantine any hosts that have communicated with these indicators."
         };
 

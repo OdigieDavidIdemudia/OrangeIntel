@@ -218,6 +218,15 @@ namespace TealHunt.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("MispEventId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MispEventUuid")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("MispPublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Persistence")
                         .IsRequired()
                         .HasColumnType("text");

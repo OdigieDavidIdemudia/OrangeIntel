@@ -103,6 +103,9 @@ builder.Services.AddScoped<TealHunt.Infrastructure.Services.ReputationService>()
 builder.Services.AddScoped<TealHunt.Application.Interfaces.IHibpService, TealHunt.Infrastructure.Services.HibpService>();
 builder.Services.AddScoped<TealHunt.Application.Interfaces.ISystemSettingService, TealHunt.Infrastructure.Services.SystemSettingService>();
 
+// MISP integration (publish advisories out, pull shared events in)
+builder.Services.AddScoped<TealHunt.Application.Interfaces.IMispService, TealHunt.Infrastructure.Services.MispService>();
+
 // Threat Ingestion & Security APIs
 builder.Services.AddHttpClient<TealHunt.Infrastructure.Services.ThreatIngestionService>();
 builder.Services.AddHttpClient<TealHunt.Infrastructure.Notifications.TelegramNotificationProvider>();
@@ -128,6 +131,7 @@ builder.Services.AddScoped<TealHunt.Application.Interfaces.IIocProvider>(sp => s
 builder.Services.AddScoped<TealHunt.Application.Interfaces.IIocEnrichmentService, TealHunt.Infrastructure.Services.IocEnrichmentService>();
 
 builder.Services.AddHostedService<TealHunt.Infrastructure.Services.ThreatIngestionWorker>();
+builder.Services.AddHostedService<TealHunt.Infrastructure.Services.MispSyncWorker>();
 
 // JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "super_secret_key_change_me_in_prod_12345!"; // Fallback for dev

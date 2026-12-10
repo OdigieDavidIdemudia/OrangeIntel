@@ -33,6 +33,11 @@ public class Advisory
     
     public string CreatedById { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // MISP publishing (link back to the shared event so re-publishes update instead of duplicating)
+    public int? MispEventId { get; set; }
+    public string? MispEventUuid { get; set; }
+    public DateTime? MispPublishedAt { get; set; }
     
     // Status? Spec didn't mention, but we had Approved. keeping it implicitly or adding it?
     // Spec: "Analyst-approved threat advisories" -> implies they are approved.

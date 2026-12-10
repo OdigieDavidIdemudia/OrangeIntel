@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, Brain, Network, Shield, Settings as SettingsIcon, Monitor, CheckCircle, AlertTriangle, Lock, Clock } from 'lucide-react';
+import { User, Brain, Network, Shield, Settings as SettingsIcon, Monitor, CheckCircle, AlertTriangle, Lock, Clock, Share2 } from 'lucide-react';
 
 const SkeletonLoader = () => (
     <div className={styles.skeletonContainer}>
@@ -610,6 +610,15 @@ const IntegrationSettings = () => {
                 notify_min_severity: settings['notify_min_severity'] || '7',
                 notify_min_confidence: settings['notify_min_confidence'] || '70',
                 notify_max_per_day: settings['notify_max_per_day'] || '5',
+                misp_base_url: settings['misp_base_url'] || '',
+                misp_api_key: settings['misp_api_key'] || '',
+                misp_verify_tls: settings['misp_verify_tls'] ?? 'true',
+                misp_distribution: settings['misp_distribution'] || '1',
+                misp_threat_level: settings['misp_threat_level'] || '3',
+                misp_sync_enabled: settings['misp_sync_enabled'] || 'false',
+                misp_sync_interval_minutes: settings['misp_sync_interval_minutes'] || '60',
+                misp_sync_days: settings['misp_sync_days'] || '7',
+                misp_publish_on_approve: settings['misp_publish_on_approve'] || 'false',
             });
         }
     }, [loading]);
@@ -654,6 +663,58 @@ const IntegrationSettings = () => {
     };
 
     const set = (key) => (e) => setDraft(prev => ({ ...prev, [key]: e.target.value }));
+
+    const mispPayload = () => [
+        { key: 'misp_base_url', value: draft.misp_base_url || '', category: 'integration' },
+        { key: 'misp_api_key', value: draft.misp_api_key || '', category: 'integration' },
+        { key: 'misp_verify_tls', value: String(draft.misp_verify_tls ?? 'true'), category: 'integration' },
+        { key: 'misp_distribution', value: String(draft.misp_distribution ?? '1'), category: 'integration' },
+        { key: 'misp_threat_level', value: String(draft.misp_threat_level ?? '3'), category: 'integration' },
+        { key: 'misp_sync_enabled', value: String(draft.misp_sync_enabled ?? 'false'), category: 'integration' },
+        { key: 'misp_sync_interval_minutes', value: String(draft.misp_sync_interval_minutes ?? '60'), category: 'integration' },
+        { key: 'misp_sync_days', value: String(draft.misp_sync_days ?? '7'), category: 'integration' },
+        { key: 'misp_publish_on_approve', value: String(draft.misp_publish_on_approve ?? 'false'), category: 'integration' },
+    ];
+
+    const handleSaveMisp = async ({ silent = false } = {}) => {
+        setSaving(true);
+        try {
+            await axios.put('/api/settings', mispPayload());
+            if (!silent) {
+                setSavedAt(new Date());
+                toast.success('MISP connection settings saved.');
+            }
+            return true;
+        } catch {
+            toast.error('Failed to save MISP settings.');
+            return false;
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleTestMisp = async () => {
+        const saved = await handleSaveMisp({ silent: true });
+        if (!saved) return;
+        const tid = toast.loading('Testing MISP connection…');
+        try {
+            const res = await axios.post('/api/integrations/misp/test');
+            if (res.data.success) toast.success(res.data.message, { id: tid });
+            else toast.error(res.data.message, { id: tid, duration: 6000 });
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Connection test failed.', { id: tid });
+        }
+    };
+
+    const handleSyncMisp = async () => {
+        const tid = toast.loading('Syncing shared MISP events…');
+        try {
+            const res = await axios.post('/api/integrations/misp/sync');
+            toast.success(res.data.message || 'MISP sync complete.', { id: tid, duration: 6000 });
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'MISP sync failed.', { id: tid });
+        }
+    };
 
     if (loading) return <SkeletonLoader />;
 
@@ -758,6 +819,139 @@ const IntegrationSettings = () => {
                     <div className={styles.statusHealthy}><CheckCircle size={14} /> CISA KEV Feed Active</div>
                     <div className={styles.statusHealthy} style={{ marginTop: '8px' }}><CheckCircle size={14} /> NVD Database Synced</div>
                 </div>
+            </div>
+
+            {/* ── MISP sharing platform ── */}
+            <div className={styles.card}>
+                <h4><Share2 size={14} /> MISP Threat Sharing</h4>
+                <p className={styles.hint} style={{ marginTop: 0, marginBottom: '14px' }}>
+                    Publish approved advisories as MISP events and pull shared events into the threat queue.
+                    Requires a MISP instance with API access enabled.
+                </p>
+
+                <div className={styles.formGroup}>
+                    <label>MISP Base URL</label>
+                    <input
+                        type="text"
+                        className={styles.input}
+                        placeholder="https://misp.example.org"
+                        value={draft.misp_base_url || ''}
+                        onChange={set('misp_base_url')}
+                        autoComplete="off"
+                    />
+                </div>
+
+                <div className={styles.formGroup}>
+                    <label>MISP API Key</label>
+                    <input
+                        type="password"
+                        className={styles.input}
+                        placeholder="API key from your MISP profile"
+                        value={draft.misp_api_key || ''}
+                        onChange={set('misp_api_key')}
+                        autoComplete="off"
+                    />
+                    <span className={styles.hint}>Global → Administration → List Auth Keys, or your user profile → Auth keys.</span>
+                </div>
+
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                    <div className={styles.formGroup} style={{ flex: 1, minWidth: 180 }}>
+                        <label>Default distribution</label>
+                        <select className={styles.input} value={draft.misp_distribution || '1'} onChange={set('misp_distribution')}>
+                            <option value="0">0 — Your organisation only</option>
+                            <option value="1">1 — This community only</option>
+                            <option value="2">2 — Connected communities</option>
+                            <option value="3">3 — All communities</option>
+                        </select>
+                    </div>
+                    <div className={styles.formGroup} style={{ flex: 1, minWidth: 180 }}>
+                        <label>Default threat level</label>
+                        <select className={styles.input} value={draft.misp_threat_level || '3'} onChange={set('misp_threat_level')}>
+                            <option value="1">1 — High</option>
+                            <option value="2">2 — Medium</option>
+                            <option value="3">3 — Low</option>
+                            <option value="4">4 — Undefined</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label className={styles.checkboxLabel} style={{ marginBottom: '10px' }}>
+                    <input
+                        type="checkbox"
+                        checked={String(draft.misp_verify_tls) !== 'false'}
+                        onChange={e => setDraft(prev => ({ ...prev, misp_verify_tls: String(e.target.checked) }))}
+                    />
+                    <span>Verify TLS certificate (disable only for self-signed MISP installs)</span>
+                </label>
+
+                <label className={styles.checkboxLabel} style={{ marginBottom: '10px' }}>
+                    <input
+                        type="checkbox"
+                        checked={String(draft.misp_publish_on_approve) === 'true'}
+                        onChange={e => setDraft(prev => ({ ...prev, misp_publish_on_approve: String(e.target.checked) }))}
+                    />
+                    <span>Publish advisories to MISP automatically when approved</span>
+                </label>
+
+                <label className={styles.checkboxLabel} style={{ marginBottom: '10px' }}>
+                    <input
+                        type="checkbox"
+                        checked={String(draft.misp_sync_enabled) === 'true'}
+                        onChange={e => setDraft(prev => ({ ...prev, misp_sync_enabled: String(e.target.checked) }))}
+                    />
+                    <span>Pull shared MISP events into the threat queue on a schedule</span>
+                </label>
+
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                    <div className={styles.formGroup} style={{ flex: 1, minWidth: 160 }}>
+                        <label>Sync interval (minutes)</label>
+                        <input
+                            type="number"
+                            min="5"
+                            max="1440"
+                            className={styles.input}
+                            value={draft.misp_sync_interval_minutes || '60'}
+                            onChange={set('misp_sync_interval_minutes')}
+                        />
+                    </div>
+                    <div className={styles.formGroup} style={{ flex: 1, minWidth: 160 }}>
+                        <label>Look back (days)</label>
+                        <input
+                            type="number"
+                            min="1"
+                            max="90"
+                            className={styles.input}
+                            value={draft.misp_sync_days || '7'}
+                            onChange={set('misp_sync_days')}
+                        />
+                    </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '4px', flexWrap: 'wrap' }}>
+                    <button className={styles.btnPrimary} onClick={() => handleSaveMisp()} disabled={saving}>
+                        {saving ? 'Saving…' : 'Save MISP Settings'}
+                    </button>
+                    <button
+                        onClick={handleTestMisp}
+                        disabled={saving}
+                        style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}
+                    >
+                        Test Connection
+                    </button>
+                    <button
+                        onClick={handleSyncMisp}
+                        style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}
+                    >
+                        Sync Now
+                    </button>
+                </div>
+
+                {settings['misp_last_sync_utc'] && (
+                    <div className={styles.statusHealthy} style={{ marginTop: '14px' }}>
+                        <CheckCircle size={14} /> Last sync: {new Date(settings['misp_last_sync_utc']).toLocaleString()}
+                        {settings['misp_last_sync_status'] ? ` — ${settings['misp_last_sync_status']}` : ''}
+                    </div>
+                )}
             </div>
 
             {/* ── Telegram / Notifications ── */}

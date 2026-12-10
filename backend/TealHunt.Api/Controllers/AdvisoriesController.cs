@@ -13,11 +13,19 @@ public class AdvisoriesController : ControllerBase
 {
     private readonly IAdvisoryService _service;
     private readonly IEnumerable<IReportGenerator> _reportGenerators;
+    private readonly IMispService _misp;
+    private readonly ISystemSettingService _settings;
 
-    public AdvisoriesController(IAdvisoryService service, IEnumerable<IReportGenerator> reportGenerators)
+    public AdvisoriesController(
+        IAdvisoryService service,
+        IEnumerable<IReportGenerator> reportGenerators,
+        IMispService misp,
+        ISystemSettingService settings)
     {
         _service = service;
         _reportGenerators = reportGenerators;
+        _misp = misp;
+        _settings = settings;
     }
 
     [HttpGet]
@@ -60,6 +68,9 @@ public class AdvisoriesController : ControllerBase
         existing.RecommendedActions = advisory.RecommendedActions;
         existing.Status = advisory.Status;
         existing.Confidence = advisory.Confidence;
+        existing.Classification = string.IsNullOrWhiteSpace(advisory.Classification)
+            ? existing.Classification
+            : advisory.Classification;
         
         // Strict Report Fields
         existing.AttackVector = advisory.AttackVector;
@@ -86,6 +97,24 @@ public class AdvisoriesController : ControllerBase
         Console.WriteLine($"Recommendations Count: {advisory.Recommendations?.Count ?? 0}");
 
         await _service.UpdateAdvisoryAsync(existing);
+
+        // Optional: push the advisory to MISP the moment it is approved.
+        if (existing.Status == AdvisoryStatus.Approved)
+        {
+            try
+            {
+                if (await _settings.GetBoolSettingAsync(TealHunt.Infrastructure.Services.MispService.SettingPublishOnApprove, false))
+                {
+                    await _misp.PublishAdvisoryAsync(existing.Id);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Never fail the save because a sharing platform is unreachable.
+                Console.WriteLine($"[MISP] Auto-publish failed for advisory {existing.Id}: {ex.Message}");
+            }
+        }
+
         return Ok(existing);
     }
 

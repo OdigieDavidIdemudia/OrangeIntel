@@ -38,4 +38,27 @@ public class SystemSettingService : ISystemSettingService
         if (bool.TryParse(val, out var result)) return result;
         return defaultValue;
     }
+
+    public async Task SetSettingAsync(string key, string value, string category = "integration")
+    {
+        var setting = await _context.SystemSettings.FirstOrDefaultAsync(s => s.Key == key);
+        if (setting == null)
+        {
+            _context.SystemSettings.Add(new TealHunt.Domain.Entities.SystemSetting
+            {
+                Key = key,
+                Value = value,
+                Category = category,
+                LastUpdatedAt = DateTime.UtcNow,
+                LastUpdatedBy = "system"
+            });
+        }
+        else
+        {
+            setting.Value = value;
+            setting.LastUpdatedAt = DateTime.UtcNow;
+        }
+
+        await _context.SaveChangesAsync();
+    }
 }
