@@ -102,6 +102,7 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
 
     let sourceLink = threat.sourceLink || null;
     try { if (!sourceLink && threat.metadataJson) { const m = JSON.parse(threat.metadataJson); sourceLink = m.Link || m.link || m.url || m.Url; } } catch {}
+    const sourceName = (typeof threat.source === 'string' ? threat.source : threat.source?.name || '').trim();
 
     return (
         <div className={`${styles.card} ${severityClass}`}>
@@ -114,9 +115,9 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
                         <span className={styles.confidenceBadge}>{getConfidenceLabel(score)}</span>
                         <span className={styles.cardTimestamp} title={getFreshnessLabel(threat.ingestedAt)}><Clock size={11}/> {safeFormatDate(threat.firstSeen || threat.ingestedAt)}</span>
                     </div>
-                    {threat.source && (
-                        <div className={styles.sourceChip} style={{ '--source-color': getSourceColor(threat.source.name) }}>
-                            {threat.source.name}
+                    {sourceName && (
+                        <div className={styles.sourceChip} style={{ '--source-color': getSourceColor(sourceName) }}>
+                            {sourceName}
                         </div>
                     )}
                 </div>
@@ -156,7 +157,7 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
                     </div>
                     <div className={styles.metaItem}>
                         <span className={styles.metaLabel}>Source</span>
-                        <span className={styles.metaValue}>{threat.source?.name || '—'}</span>
+                        <span className={styles.metaValue}>{sourceName || '—'}</span>
                     </div>
                     <div className={styles.metaItem}>
                         <span className={styles.metaLabel}>Indicators</span>
