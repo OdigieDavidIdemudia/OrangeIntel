@@ -12,9 +12,14 @@ export const AuthProvider = ({ children }) => {
     const [token, setToken] = useState(localStorage.getItem('token'));
     const [loading, setLoading] = useState(true);
 
-    // Configure Axios defaults
-    const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || '';
-    axios.defaults.baseURL = rawBaseUrl.replace(/^"|"$/g, '').replace(/^'|'$/g, '');
+    // Configure Axios defaults. If the API is configured as an *.onrender.com URL,
+    // call this app's own origin instead and let the Vercel rewrite proxy to Render
+    // (some ISPs block onrender.com directly, which breaks the whole SPA).
+    const configuredBaseUrl = (import.meta.env.VITE_API_BASE_URL || '')
+        .replace(/^"|"$/g, '')
+        .replace(/^'|'$/g, '');
+    const rawBaseUrl = /onrender\.com/i.test(configuredBaseUrl) ? '' : configuredBaseUrl;
+    axios.defaults.baseURL = rawBaseUrl;
 
     const login = (accessToken, newRefreshToken) => {
         setToken(accessToken);
