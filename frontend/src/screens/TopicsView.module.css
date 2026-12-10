@@ -674,3 +674,37 @@
     transform: translateY(-2px);
     background: var(--bg-hover);
 }
+
+/* ATT&CK technique chips (AI enrichment) */
+.techniqueRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: -2px 0 12px;
+}
+
+.techniqueChip {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 2px 7px;
+    border-radius: 4px;
+    color: #a78bfa;
+    background: rgba(139, 92, 246, 0.1);
+    border: 1px solid rgba(139, 92, 246, 0.3);
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.techniqueChip:hover {
+    background: rgba(139, 92, 246, 0.2);
+    border-color: rgba(139, 92, 246, 0.55);
+}
+
+.techniqueMore {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    align-self: center;
+    padding: 0 2px;
+}

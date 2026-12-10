@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
-import { ArrowRight, Trash2, Clock, AlertCircle, RotateCw, ArrowUp, CheckCheck, X, Layers, Zap, Database, Download, Filter, ChevronDown, ArrowUpDown, SlidersHorizontal, LogIn, Share2 } from 'lucide-react';
+import { ArrowRight, Trash2, Clock, AlertCircle, RotateCw, ArrowUp, CheckCheck, X, Layers, Zap, Database, Download, Filter, ChevronDown, ArrowUpDown, SlidersHorizontal, LogIn, Share2, Sparkles } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
@@ -93,7 +93,7 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
     const score = Math.round(threat.confidence);
     const category = threat.category && threat.category !== 'Uncategorized' ? threat.category : 'Needs Classification';
     const sla = isSlaBreached(threat.ingestedAt);
-    const freshness = getFreshnessLabel(threat.ingestedAt);
+    const techniques = (threat.mitreTechniques || '').split(',').map(t => t.trim()).filter(Boolean);
 
     let priority = 'LOW', severityClass = styles.severityLow;
     if (score >= 90) { priority = 'CRITICAL'; severityClass = styles.severityCritical; }
@@ -112,7 +112,7 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
                         <span className={styles.categoryBadge}>{category}</span>
                         <span className={styles.classificationBadge}>{isPublic ? 'TLP:CLEAR' : 'TLP:AMBER'}</span>
                         <span className={styles.confidenceBadge}>{getConfidenceLabel(score)}</span>
-                        <span className={styles.cardTimestamp}><Clock size={11}/> {safeFormatDate(threat.firstSeen || threat.ingestedAt)}</span>
+                        <span className={styles.cardTimestamp} title={getFreshnessLabel(threat.ingestedAt)}><Clock size={11}/> {safeFormatDate(threat.firstSeen || threat.ingestedAt)}</span>
                     </div>
                     {threat.source && (
                         <div className={styles.sourceChip} style={{ '--source-color': getSourceColor(threat.source.name) }}>
@@ -126,6 +126,27 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
 
                 {/* 3. Body text */}
                 <p className={styles.cardBody}>{threat.summary || 'No summary available.'}</p>
+
+                {/* 3b. ATT&CK techniques extracted by the AI enrichment pass */}
+                {techniques.length > 0 && (
+                    <div className={styles.techniqueRow}>
+                        {techniques.slice(0, 6).map(t => (
+                            <a
+                                key={t}
+                                href={`https://attack.mitre.org/techniques/${t.replace('.', '/')}/`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={styles.techniqueChip}
+                                title={`MITRE ATT&CK ${t}`}
+                            >
+                                {t}
+                            </a>
+                        ))}
+                        {techniques.length > 6 && (
+                            <span className={styles.techniqueMore}>+{techniques.length - 6}</span>
+                        )}
+                    </div>
+                )}
 
                 {/* 4. Metadata row */}
                 <div className={styles.cardMetadataRow}>
@@ -361,6 +382,17 @@ const ThreatsView = ({ isPublic = false }) => {
         }
     };
 
+    const handleAiEnrich = async () => {
+        const tid = toast.loading('Enriching threats with AI...');
+        try {
+            const res = await axios.post('/api/threats/enrich-pending', null, { params: { limit: 5 } });
+            toast.success(res.data.message || 'Enrichment complete', { id: tid, duration: 6000 });
+            fetchThreats();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'AI enrichment failed', { id: tid });
+        }
+    };
+
     if (loading) return (
         <div className={styles.container}>
             {/* Header skeleton */}
@@ -497,6 +529,7 @@ const ThreatsView = ({ isPublic = false }) => {
                             <>
                                 <button className={styles.headerActionButton} onClick={handlePurge} title="Clean DB"><Database size={14}/></button>
                                 <button className={styles.headerActionButton} onClick={handleMispSync} title="Sync from MISP"><Share2 size={14}/></button>
+                                <button className={styles.headerActionButton} onClick={handleAiEnrich} title="AI enrich pending threats"><Sparkles size={14}/></button>
                                 <button className={styles.headerIngestButton} onClick={handleIngest}><Zap size={12}/> Ingest Live Data</button>
                             </>
                         )}

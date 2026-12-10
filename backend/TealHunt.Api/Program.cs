@@ -92,7 +92,8 @@ builder.Services.AddScoped<TealHunt.Application.Interfaces.IReportRepository, Te
 builder.Services.AddScoped<TealHunt.Application.Services.IReportService, TealHunt.Application.Services.ReportService>();
 builder.Services.AddScoped<TealHunt.Application.Interfaces.IReportGenerator, TealHunt.Infrastructure.Reporting.DocxReportGenerator>();
 builder.Services.AddScoped<TealHunt.Application.Interfaces.IAdvisoryDocxService, TealHunt.Infrastructure.Reporting.AdvisoryDocxService>();
-builder.Services.AddScoped<TealHunt.Application.Interfaces.IGeminiAiService, TealHunt.Application.Services.GeminiAiService>();
+builder.Services.AddHttpClient<TealHunt.Application.Interfaces.IGeminiAiService, TealHunt.Application.Services.GeminiAiService>();
+builder.Services.AddScoped<TealHunt.Application.Interfaces.IAIEnrichmentService, TealHunt.Infrastructure.Services.AIEnrichmentService>();
 
 // Security Services
 builder.Services.AddSingleton<TealHunt.Infrastructure.Services.EncryptionService>();
@@ -132,6 +133,7 @@ builder.Services.AddScoped<TealHunt.Application.Interfaces.IIocEnrichmentService
 
 builder.Services.AddHostedService<TealHunt.Infrastructure.Services.ThreatIngestionWorker>();
 builder.Services.AddHostedService<TealHunt.Infrastructure.Services.MispSyncWorker>();
+builder.Services.AddHostedService<TealHunt.Infrastructure.Services.AIEnrichmentWorker>();
 
 // JWT Authentication
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "super_secret_key_change_me_in_prod_12345!"; // Fallback for dev

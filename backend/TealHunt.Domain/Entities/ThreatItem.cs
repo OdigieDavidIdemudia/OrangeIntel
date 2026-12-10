@@ -43,4 +43,8 @@ public class ThreatItem
     public string AcknowledgedBy { get; set; } = string.Empty;
     public DateTime? AcknowledgedAt { get; set; }
     public string AcknowledgementNote { get; set; } = string.Empty;
+
+    // AI enrichment (MITRE ATT&CK techniques, comma separated) + processing marker
+    public string MitreTechniques { get; set; } = string.Empty;
+    public DateTime? EnrichedAt { get; set; }
 }

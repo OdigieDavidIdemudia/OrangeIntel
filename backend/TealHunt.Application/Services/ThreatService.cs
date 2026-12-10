@@ -80,6 +80,30 @@ public class ThreatService : IThreatService
             }
         }
 
+        var techniqueIds = (threat.MitreTechniques ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct()
+            .ToList();
+
+        var techniqueReferences = new List<string>();
+        if (techniqueIds.Any())
+        {
+            detailsBuilder.AppendLine();
+            detailsBuilder.AppendLine("### MITRE ATT&CK Techniques");
+            foreach (var technique in techniqueIds)
+            {
+                var url = $"https://attack.mitre.org/techniques/{technique.Replace('.', '/')}/";
+                detailsBuilder.AppendLine($"- [{technique}]({url})");
+                techniqueReferences.Add(url);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(threat.AttackVector))
+        {
+            detailsBuilder.AppendLine();
+            detailsBuilder.AppendLine($"**Attack Vector**: {threat.AttackVector}");
+        }
+
         var advisory = new Advisory
         {
             Title = threat.Title,
@@ -92,6 +116,7 @@ public class ThreatService : IThreatService
             CreatedAt = DateTime.UtcNow,
             Status = AdvisoryStatus.Draft,
             IOCs = threat.Indicators?.Select(i => i.IndicatorValue).Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().ToList() ?? new List<string>(),
+            References = techniqueReferences,
             RecommendedActions = "1. Block the listed indicators in all perimeter firewalls and proxies.\n2. Search historical logs (SIEM) for any traffic to/from these indicators.\n3. Quarantine any hosts that have communicated with these indicators."
         };
 

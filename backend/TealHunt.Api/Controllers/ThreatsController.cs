@@ -13,11 +13,16 @@ public class ThreatsController : ControllerBase
 {
     private readonly IThreatService _service;
     private readonly TealHunt.Infrastructure.Services.ThreatIngestionService _ingestionService;
+    private readonly TealHunt.Application.Interfaces.IAIEnrichmentService _enrichment;
 
-    public ThreatsController(IThreatService service, TealHunt.Infrastructure.Services.ThreatIngestionService ingestionService)
+    public ThreatsController(
+        IThreatService service,
+        TealHunt.Infrastructure.Services.ThreatIngestionService ingestionService,
+        TealHunt.Application.Interfaces.IAIEnrichmentService enrichment)
     {
         _service = service;
         _ingestionService = ingestionService;
+        _enrichment = enrichment;
     }
 
     [HttpPost("ingest")]
@@ -106,6 +111,24 @@ public class ThreatsController : ControllerBase
         var count = await _ingestionService.BroadcastRecentAlertsAsync();
         if (count == 0) return Ok(new { message = "No recent critical threats found to broadcast." });
         return Ok(new { message = $"Successfully broadcasted recent critical alerts to {count} destinations.", destinations = count });
+    }
+
+    [HttpPost("{id:guid}/enrich")]
+    public async Task<ActionResult> EnrichThreat(Guid id, CancellationToken cancellationToken)
+    {
+        var enriched = await _enrichment.EnrichThreatAsync(id, cancellationToken);
+        return enriched
+            ? Ok(new { message = "Threat enriched.", enriched = true })
+            : BadRequest(new { message = "Enrichment failed or is unavailable. Check the Gemini API key.", enriched = false });
+    }
+
+    [HttpPost("enrich-pending")]
+    public async Task<ActionResult<TealHunt.Application.DTOs.EnrichmentBatchResult>> EnrichPending(
+        [FromQuery] int? limit,
+        CancellationToken cancellationToken)
+    {
+        var result = await _enrichment.EnrichPendingAsync(limit ?? 5, cancellationToken);
+        return Ok(result);
     }
 }
 

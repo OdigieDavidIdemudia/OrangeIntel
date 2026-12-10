@@ -598,6 +598,9 @@ namespace TealHunt.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("EnrichedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("EnvironmentRelevance")
                         .IsRequired()
                         .HasColumnType("text");
@@ -622,6 +625,10 @@ namespace TealHunt.Infrastructure.Migrations
                     b.Property<string>("MetadataJson")
                         .IsRequired()
                         .HasColumnType("jsonb");
+
+                    b.Property<string>("MitreTechniques")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("OriginalSummary")
                         .IsRequired()

@@ -619,6 +619,9 @@ const IntegrationSettings = () => {
                 misp_sync_interval_minutes: settings['misp_sync_interval_minutes'] || '60',
                 misp_sync_days: settings['misp_sync_days'] || '7',
                 misp_publish_on_approve: settings['misp_publish_on_approve'] || 'false',
+                gemini_api_key: settings['gemini_api_key'] || '',
+                gemini_model: settings['gemini_model'] || '',
+                ai_enrichment_enabled: settings['ai_enrichment_enabled'] ?? 'true',
             });
         }
     }, [loading]);
@@ -713,6 +716,23 @@ const IntegrationSettings = () => {
             toast.success(res.data.message || 'MISP sync complete.', { id: tid, duration: 6000 });
         } catch (e) {
             toast.error(e.response?.data?.message || 'MISP sync failed.', { id: tid });
+        }
+    };
+
+    const handleSaveAi = async () => {
+        setSaving(true);
+        try {
+            await axios.put('/api/settings', [
+                { key: 'gemini_api_key', value: draft.gemini_api_key || '', category: 'integration' },
+                { key: 'gemini_model', value: draft.gemini_model || '', category: 'integration' },
+                { key: 'ai_enrichment_enabled', value: String(draft.ai_enrichment_enabled ?? 'true'), category: 'integration' },
+            ]);
+            setSavedAt(new Date());
+            toast.success('AI enrichment settings saved.');
+        } catch {
+            toast.error('Failed to save AI enrichment settings.');
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -952,6 +972,62 @@ const IntegrationSettings = () => {
                         {settings['misp_last_sync_status'] ? ` — ${settings['misp_last_sync_status']}` : ''}
                     </div>
                 )}
+            </div>
+
+            {/* ── AI enrichment ── */}
+            <div className={styles.card}>
+                <h4><Brain size={14}/> AI Enrichment (Gemini)</h4>
+                <p className={styles.hint} style={{ marginTop: 0, marginBottom: '14px' }}>
+                    Extracts MITRE ATT&amp;CK techniques, IOCs and a normalized category from each queued item.
+                    Runs in the background in small batches; analysts can also trigger it from the Threat Queue.
+                </p>
+
+                <div className={styles.formGroup}>
+                    <label>Gemini API Key</label>
+                    <input
+                        type="password"
+                        className={styles.input}
+                        placeholder="AIza…"
+                        value={draft.gemini_api_key || ''}
+                        onChange={set('gemini_api_key')}
+                        autoComplete="off"
+                    />
+                    <span className={styles.hint}>
+                        Overrides the <code>Gemini:ApiKey</code> app setting ·{' '}
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer">Get a key ↗</a>
+                    </span>
+                </div>
+
+                <div className={styles.formGroup}>
+                    <label>Model</label>
+                    <input
+                        type="text"
+                        className={styles.input}
+                        placeholder="gemini-2.5-flash"
+                        value={draft.gemini_model || ''}
+                        onChange={set('gemini_model')}
+                        autoComplete="off"
+                    />
+                    <span className={styles.hint}>Leave blank to use gemini-2.5-flash.</span>
+                </div>
+
+                <label className={styles.checkboxLabel} style={{ marginBottom: '14px' }}>
+                    <input
+                        type="checkbox"
+                        checked={String(draft.ai_enrichment_enabled) !== 'false'}
+                        onChange={e => setDraft(prev => ({ ...prev, ai_enrichment_enabled: String(e.target.checked) }))}
+                    />
+                    <span>Run enrichment automatically in the background</span>
+                </label>
+
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <button className={styles.btnPrimary} onClick={handleSaveAi} disabled={saving}>
+                        {saving ? 'Saving…' : 'Save AI Settings'}
+                    </button>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        Each item uses one short Gemini request; techniques appear as chips on the queue.
+                    </span>
+                </div>
             </div>
 
             {/* ── Telegram / Notifications ── */}
