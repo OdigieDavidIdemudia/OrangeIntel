@@ -100,8 +100,8 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
     else if (score >= 70) { priority = 'HIGH'; severityClass = styles.severityHigh; }
     else if (score >= 40) { priority = 'MEDIUM'; severityClass = styles.severityMedium; }
 
-    let sourceLink = null;
-    try { if (threat.metadataJson) { const m = JSON.parse(threat.metadataJson); sourceLink = m.Link || m.link || m.url || m.Url; } } catch {}
+    let sourceLink = threat.sourceLink || null;
+    try { if (!sourceLink && threat.metadataJson) { const m = JSON.parse(threat.metadataJson); sourceLink = m.Link || m.link || m.url || m.Url; } } catch {}
 
     return (
         <div className={`${styles.card} ${severityClass}`}>
@@ -160,7 +160,7 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
                     </div>
                     <div className={styles.metaItem}>
                         <span className={styles.metaLabel}>Indicators</span>
-                        <span className={styles.metaValue}>{(threat.indicators||[]).length} Found</span>
+                        <span className={styles.metaValue}>{threat.indicatorCount ?? (threat.indicators||[]).length} Found</span>
                     </div>
                     {sla && (
                         <div className={styles.slaBadge}><Zap size={10}/> SLA BREACH</div>
@@ -278,17 +278,29 @@ const ThreatsView = ({ isPublic = false }) => {
     const fetchThreats = useCallback(async (isManual = false) => {
         if (isManual) setRefreshing(true);
         try {
-            const params = { priority: filters.priority, sector: filters.sector };
-            if (filters.days === 'custom') { if (filters.startDate) params.startDate = filters.startDate; if (filters.endDate) params.endDate = filters.endDate; }
-            else params.days = filters.days;
-            if (isManual) params.t = Date.now();
-            const res = await axios.get('/api/intelligence', { params });
+            let res;
+            if (isPublic) {
+                // Lean projection: the full ThreatItem payload can be tens of MB.
+                const days = filters.days === 'custom' ? 7 : filters.days;
+                try {
+                    res = await axios.get('/api/intelligence/public', { params: { days, sector: filters.sector } });
+                } catch (publicErr) {
+                    if (publicErr.response?.status !== 404) throw publicErr;
+                    res = await axios.get('/api/intelligence', { params: { days, sector: filters.sector } });
+                }
+            } else {
+                const params = { priority: filters.priority, sector: filters.sector };
+                if (filters.days === 'custom') { if (filters.startDate) params.startDate = filters.startDate; if (filters.endDate) params.endDate = filters.endDate; }
+                else params.days = filters.days;
+                if (isManual) params.t = Date.now();
+                res = await axios.get('/api/intelligence', { params });
+            }
             setThreats(Array.isArray(res.data) ? res.data : []);
             setLastUpdated(new Date());
             if (isManual) toast.success('Queue refreshed');
         } catch (e) { setError(e.message); if (isManual) toast.error('Failed to refresh'); }
         finally { setLoading(false); setRefreshing(false); }
-    }, [filters.days, filters.endDate, filters.priority, filters.sector, filters.startDate]);
+    }, [filters.days, filters.endDate, filters.priority, filters.sector, filters.startDate, isPublic]);
 
     const fetchAcknowledged = useCallback(async () => {
         if (isPublic) return; // audit trail is analyst-only
