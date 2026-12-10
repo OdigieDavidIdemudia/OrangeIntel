@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
-import { ArrowRight, Trash2, Clock, AlertCircle, RotateCw, ArrowUp, CheckCheck, X, Layers, Zap, Database, Download, Filter, ChevronDown, ArrowUpDown, SlidersHorizontal } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Trash2, Clock, AlertCircle, RotateCw, ArrowUp, CheckCheck, X, Layers, Zap, Database, Download, Filter, ChevronDown, ArrowUpDown, SlidersHorizontal, LogIn } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
 import EmptyState from '../components/common/EmptyState';
@@ -89,7 +89,7 @@ const AcknowledgeModal = ({ threat, onConfirm, onClose }) => {
 };
 
 // ─── Threat Card ─────────────────────────────────────────────
-const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAcknowledge }) => {
+const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAcknowledge, isPublic }) => {
     const score = Math.round(threat.confidence);
     const category = threat.category && threat.category !== 'Uncategorized' ? threat.category : 'Needs Classification';
     const sla = isSlaBreached(threat.ingestedAt);
@@ -150,14 +150,32 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
 
                 {/* 6. Action row */}
                 <div className={styles.cardActionRow}>
-                    <button className={styles.tertiaryAction} onClick={() => handleDiscard(threat.id)}>Discard</button>
+                    {!isPublic && (
+                        <button className={styles.tertiaryAction} onClick={() => handleDiscard(threat.id)}>Discard</button>
+                    )}
                     {sourceLink && (
                         <a href={sourceLink} target="_blank" rel="noopener noreferrer" className={styles.linkAction}>
                             Read Source
                         </a>
                     )}
-                    <button className={styles.secondaryAction} onClick={() => onAcknowledge(threat)}>Acknowledge</button>
-                    <button className={styles.primaryAction} onClick={() => handlePromote(threat.id)}>Review</button>
+                    {isPublic ? (
+                        <>
+                            <span style={{ flex: 1 }} />
+                            <Link
+                                to="/login"
+                                state={{ from: { pathname: '/threats' } }}
+                                className={styles.primaryAction}
+                                style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                            >
+                                <LogIn size={12} /> Sign in to triage
+                            </Link>
+                        </>
+                    ) : (
+                        <>
+                            <button className={styles.secondaryAction} onClick={() => onAcknowledge(threat)}>Acknowledge</button>
+                            <button className={styles.primaryAction} onClick={() => handlePromote(threat.id)}>Review</button>
+                        </>
+                    )}
                 </div>
             </div>
         </div>
@@ -200,7 +218,7 @@ const AcknowledgedCard = ({ threat, safeFormatDate }) => {
 };
 
 // ─── Main View ────────────────────────────────────────────────
-const ThreatsView = () => {
+const ThreatsView = ({ isPublic = false }) => {
     const [threats, setThreats] = useState([]);
     const [acknowledgedThreats, setAcknowledgedThreats] = useState([]);
     const { user: currentUser } = useAuth();
@@ -252,8 +270,9 @@ const ThreatsView = () => {
     }, [filters.days, filters.endDate, filters.priority, filters.sector, filters.startDate]);
 
     const fetchAcknowledged = useCallback(async () => {
+        if (isPublic) return; // audit trail is analyst-only
         try { const res = await axios.get('/api/threats/acknowledged'); setAcknowledgedThreats(Array.isArray(res.data) ? res.data : []); } catch {}
-    }, []);
+    }, [isPublic]);
 
     useEffect(() => { fetchThreats(); fetchAcknowledged(); }, [fetchThreats, fetchAcknowledged]);
     useEffect(() => {
@@ -444,14 +463,22 @@ const ThreatsView = () => {
             <header className={styles.header}>
                 <div className={styles.headerTitleRow}>
                     <div className={styles.titleBlock}>
-                        <h1 className={styles.title}>Threat Intelligence Queue</h1>
-                        <p className={styles.subtitle}>Untriaged intelligence requiring analyst assessment and disposition</p>
+                        <h1 className={styles.title}>{isPublic ? 'Threat Intelligence Feed' : 'Threat Intelligence Queue'}</h1>
+                        <p className={styles.subtitle}>
+                            {isPublic
+                                ? 'Live, open threat intelligence from public feeds. Sign in to triage items and turn them into advisories.'
+                                : 'Untriaged intelligence requiring analyst assessment and disposition'}
+                        </p>
                     </div>
                     <div className={styles.headerActions}>
                         <button className={styles.headerActionButton} onClick={() => { fetchThreats(true); fetchAcknowledged(); }} disabled={refreshing} title="Refresh">
                             <RotateCw size={14} className={refreshing ? styles.animateSpin : ''}/>
                         </button>
-                        {isAcknowledgedTab ? (
+                        {isPublic ? (
+                            <Link to="/login" state={{ from: { pathname: '/threats' } }} className={styles.headerIngestButton} style={{ textDecoration: 'none' }}>
+                                <LogIn size={12}/> Analyst sign in
+                            </Link>
+                        ) : isAcknowledgedTab ? (
                             <button className={styles.headerActionButton} onClick={handleExportCSV} title="Export to CSV" style={{ color: 'var(--color-success)' }}>
                                 <Download size={14}/>
                             </button>
@@ -474,18 +501,27 @@ const ThreatsView = () => {
                         <div className={styles.metricLabel}>SLA Breach</div>
                         <div className={styles.slaPulse}/>
                     </div>
-                    <div className={`${styles.metricCard} ${styles.metricAck}`}>
-                        <div className={styles.metricValue}>{acknowledgedThreats.length}</div>
-                        <div className={styles.metricLabel}>Acknowledged</div>
-                    </div>
+                    {!isPublic && (
+                        <div className={`${styles.metricCard} ${styles.metricAck}`}>
+                            <div className={styles.metricValue}>{acknowledgedThreats.length}</div>
+                            <div className={styles.metricLabel}>Acknowledged</div>
+                        </div>
+                    )}
                 </div>
 
                 <div className={styles.toolbarRow}>
                     <div className={styles.tabGroup}>
                         <button className={`${styles.tab} ${activeTab === 'PENDING' ? styles.tabActive : ''}`} onClick={() => setActiveTab('PENDING')}>Pending</button>
-                        <button className={`${styles.tab} ${activeTab === 'ACKNOWLEDGED' ? styles.tabActive : ''}`} onClick={() => setActiveTab('ACKNOWLEDGED')}>
-                            Acknowledged {acknowledgedThreats.length > 0 && <span className={styles.tabBadge}>{acknowledgedThreats.length}</span>}
-                        </button>
+                        {!isPublic && (
+                            <button className={`${styles.tab} ${activeTab === 'ACKNOWLEDGED' ? styles.tabActive : ''}`} onClick={() => setActiveTab('ACKNOWLEDGED')}>
+                                Acknowledged {acknowledgedThreats.length > 0 && <span className={styles.tabBadge}>{acknowledgedThreats.length}</span>}
+                            </button>
+                        )}
+                        {isPublic && (
+                            <span style={{ fontSize:'0.72rem', color:'var(--text-muted)', alignSelf:'center', marginLeft:'0.5rem' }}>
+                                Read-only public view
+                            </span>
+                        )}
                     </div>
 
                     <div style={{ flex: 1 }} />
@@ -566,7 +602,7 @@ const ThreatsView = () => {
                     ? <EmptyState title="No topics found" message="Try adjusting your filters or ingesting new data."
                         action={<button className={styles.refreshButton} onClick={() => { setFilters({ priority:'All', days:'7', sector:'All', startDate:null, endDate:null }); setCategoryFilter('All'); }}>Reset Filters</button>}/>
                     : <div className={styles.list}>{processedThreats.map(t =>
-                        <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate}
+                        <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic}
                             handlePromote={handlePromote} handleDiscard={handleDiscard} onAcknowledge={setAcknowledgeTarget}/>
                     )}</div>
             )}

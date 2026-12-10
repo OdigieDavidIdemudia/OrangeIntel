@@ -4,6 +4,7 @@ import { Toaster } from 'react-hot-toast';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import MainLayout from './components/layout/MainLayout';
+import PublicShell from './components/layout/PublicShell';
 import LoginScreen from './screens/LoginScreen';
 import ThreatsView from './screens/ThreatsView';
 
@@ -29,6 +30,12 @@ const RequireAuth = ({ children }) => {
   }
 
   if (!token) {
+    // The queue is public: send anonymous visitors arriving at the site root
+    // straight to the open feed instead of the login wall. Deep links to
+    // protected screens still bounce through /login and return afterwards.
+    if (location.pathname === '/') {
+      return <Navigate to="/threats" replace />;
+    }
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
@@ -57,6 +64,31 @@ const RequireAdmin = ({ children }) => {
   return children;
 };
 
+// The threat queue is the open front door: anonymous visitors get a read-only
+// public feed, signed-in analysts get the full triage workspace in MainLayout.
+const ThreatsEntry = () => {
+  const { token, user, loading } = useAuth();
+
+  if (loading) return <div>Loading...</div>;
+
+  if (!token) {
+    return (
+      <PublicShell>
+        <ThreatsView isPublic />
+      </PublicShell>
+    );
+  }
+
+  if (user?.requiresPasswordChange) return <ForcePasswordChange />;
+  if (user?.mfaEnforced && !user?.mfaEnabled) return <ForceMfaSetup />;
+
+  return (
+    <MainLayout>
+      <ThreatsView />
+    </MainLayout>
+  );
+};
+
 function App() {
   return (
     <AuthProvider>
@@ -65,6 +97,7 @@ function App() {
           <Routes>
             <Route path="/privacy" element={<PrivacyPolicyScreen />} />
             <Route path="/login" element={<LoginScreen />} />
+            <Route path="/threats" element={<ThreatsEntry />} />
 
             <Route path="/" element={
               <RequireAuth>
@@ -74,7 +107,6 @@ function App() {
               <Route index element={<ThreatDashboard />} />
               <Route path="dashboard" element={<ThreatDashboard />} />
 
-              <Route path="threats" element={<ThreatsView />} />
               <Route path="advisories" element={<Navigate to="/advisories/new" />} />
               <Route path="advisories/:id" element={<AdvisoryBuilder />} />
 

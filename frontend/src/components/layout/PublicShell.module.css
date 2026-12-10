@@ -1,0 +1,141 @@
+.shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-app);
+}
+
+.header {
+    height: 64px;
+    background-color: var(--bg-panel);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.headerRight {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.publicBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-brand);
+    background-color: rgba(13, 148, 136, 0.1);
+    border: 1px solid rgba(13, 148, 136, 0.25);
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+}
+
+.iconButton {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    padding: 0.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.iconButton:hover {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.loginButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    background-color: var(--color-brand);
+    color: var(--color-brand-contrast);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s;
+}
+
+.loginButton:hover {
+    background-color: var(--color-brand-hover);
+}
+
+.content {
+    flex: 1;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    box-sizing: border-box;
+}
+
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 2rem;
+    border-top: 1px solid var(--border-color);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+.footerLinks {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.footerLinks a {
+    color: var(--text-secondary);
+    text-decoration: none;
+}
+
+.footerLinks a:hover {
+    color: var(--color-brand);
+}
+
+.footerDot {
+    color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+    .header {
+        padding: 0 1rem;
+    }
+
+    .publicBadge {
+        display: none;
+    }
+
+    .content {
+        padding: 1rem;
+    }
+
+    .footer {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 1rem;
+    }
+}

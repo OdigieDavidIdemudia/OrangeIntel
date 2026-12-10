@@ -4,14 +4,14 @@ import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import styles from './MainLayout.module.css';
 
-const MainLayout = () => {
+const MainLayout = ({ children }) => {
     return (
         <div className={styles.layout}>
             <Sidebar />
             <div className={styles.mainContent}>
                 <Topbar />
                 <main className={styles.pageContent}>
-                    <Outlet />
+                    {children ?? <Outlet />}
                 </main>
             </div>
         </div>

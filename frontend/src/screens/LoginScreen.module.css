@@ -226,6 +226,30 @@
     text-align: center;
 }
 
+/* Public feed entry point */
+.publicFeedLink {
+    margin-top: 24px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.publicFeedLink:hover {
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+    background: rgba(13, 148, 136, 0.05);
+}
+
 /* Footer Section */
 .footerContainer {
     margin-top: 40px;

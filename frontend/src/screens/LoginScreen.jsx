@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import axios from 'axios';
-import { Eye, EyeOff, Sun, Moon, Lock } from 'lucide-react';
+import { Eye, EyeOff, Sun, Moon, Lock, Globe } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
@@ -190,6 +190,11 @@ const LoginScreen = () => {
                         {loading ? 'Authenticating...' : requiresMfa ? 'Verify & Sign In' : 'Sign In to Platform'}
                     </button>
                 </form>
+
+                <Link to="/threats" className={styles.publicFeedLink}>
+                    <Globe size={15} />
+                    <span>Browse the public threat feed</span>
+                </Link>
 
                 <div className={styles.footerContainer}>
                     <div className={styles.securedRow}>

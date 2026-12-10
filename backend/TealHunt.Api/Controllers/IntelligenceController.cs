@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TealHunt.Application.Services;
 using TealHunt.Domain.Entities;
@@ -16,6 +17,9 @@ public class IntelligenceController : ControllerBase
         _threatService = threatService;
     }
 
+    // Public read-only feed: the pending/analyzing queue is open to anonymous visitors.
+    // All writes, filters over internal data and mutations remain behind [Authorize].
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ThreatItem>>> GetIntelligence(
         [FromQuery] string? priority, 
