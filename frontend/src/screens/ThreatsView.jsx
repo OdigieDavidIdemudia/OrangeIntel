@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
 import EmptyState from '../components/common/EmptyState';
 import IntelligenceFilterBar from '../components/intelligence/IntelligenceFilterBar';
+import ThreatDetailsModal from '../components/intelligence/ThreatDetailsModal';
 import Select from '../components/common/Select';
 import styles from './TopicsView.module.css';
 
@@ -89,7 +90,7 @@ const AcknowledgeModal = ({ threat, onConfirm, onClose }) => {
 };
 
 // ─── Threat Card ─────────────────────────────────────────────
-const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAcknowledge, isPublic }) => {
+const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAcknowledge, isPublic, onOpen }) => {
     const score = Math.round(threat.confidence);
     const category = threat.category && threat.category !== 'Uncategorized' ? threat.category : 'Needs Classification';
     const sla = isSlaBreached(threat.ingestedAt);
@@ -104,8 +105,22 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
     try { if (!sourceLink && threat.metadataJson) { const m = JSON.parse(threat.metadataJson); sourceLink = m.Link || m.link || m.url || m.Url; } } catch {}
     const sourceName = (typeof threat.source === 'string' ? threat.source : threat.source?.name || '').trim();
 
+    const openDetails = (e) => {
+        if (e.target.closest('a, button, input, label, select, textarea')) return;
+        onOpen(threat);
+    };
+
     return (
-        <div className={`${styles.card} ${severityClass}`}>
+        <div
+            className={`${styles.card} ${severityClass}`}
+            onClick={openDetails}
+            onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(threat); }
+            }}
+            role="button"
+            tabIndex={0}
+            style={{ cursor: 'pointer' }}
+        >
             <div className={styles.cardMain}>
                 {/* 1. Top row: tags + timestamp + source chip */}
                 <div className={styles.cardHeader}>
@@ -252,6 +267,7 @@ const ThreatsView = ({ isPublic = false }) => {
     const [activeTab, setActiveTab] = useState('PENDING');
     const [categoryFilter, setCategoryFilter] = useState('All');
     const [acknowledgeTarget, setAcknowledgeTarget] = useState(null);
+    const [detailsTarget, setDetailsTarget] = useState(null);
     const [showBackToTop, setShowBackToTop] = useState(false);
     const [filters, setFilters] = useState({ priority: 'All', days: '7', sector: 'All', startDate: null, endDate: null });
     const [showFilters, setShowFilters] = useState(false);
@@ -515,6 +531,7 @@ const ThreatsView = ({ isPublic = false }) => {
     return (
         <div className={styles.container}>
             {acknowledgeTarget && <AcknowledgeModal threat={acknowledgeTarget} onConfirm={handleAcknowledgeConfirm} onClose={() => setAcknowledgeTarget(null)}/>}
+            {detailsTarget && <ThreatDetailsModal threat={detailsTarget} isPublic={isPublic} onClose={() => setDetailsTarget(null)}/>}
 
             <header className={styles.header}>
                 <div className={styles.headerTitleRow}>
@@ -660,7 +677,7 @@ const ThreatsView = ({ isPublic = false }) => {
                     ? <EmptyState title="No topics found" message="Try adjusting your filters or ingesting new data."
                         action={<button className={styles.refreshButton} onClick={() => { setFilters({ priority:'All', days:'7', sector:'All', startDate:null, endDate:null }); setCategoryFilter('All'); }}>Reset Filters</button>}/>
                     : <div className={styles.list}>{processedThreats.map(t =>
-                        <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic}
+                        <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget}
                             handlePromote={handlePromote} handleDiscard={handleDiscard} onAcknowledge={setAcknowledgeTarget}/>
                     )}</div>
             )}
