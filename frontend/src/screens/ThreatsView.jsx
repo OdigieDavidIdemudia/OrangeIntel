@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import { ArrowRight, Trash2, Clock, AlertCircle, RotateCw, ArrowUp, CheckCheck, X, Layers, Zap, Database, Download, Filter, ChevronDown, ArrowUpDown, SlidersHorizontal, LogIn, Share2, Sparkles } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
 import EmptyState from '../components/common/EmptyState';
@@ -90,7 +90,7 @@ const AcknowledgeModal = ({ threat, onConfirm, onClose }) => {
 };
 
 // ─── Threat Card ─────────────────────────────────────────────
-const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAcknowledge, isPublic, onOpen }) => {
+const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, handleDiscard, onAcknowledge, isPublic, onOpen, mode = 'pending' }) => {
     const score = Math.round(threat.confidence);
     const category = threat.category && threat.category !== 'Uncategorized' ? threat.category : 'Needs Classification';
     const sla = isSlaBreached(threat.ingestedAt);
@@ -183,12 +183,21 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
                     )}
                 </div>
 
+                {mode === 'review' && !isPublic && (
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+                        Picked up by you · {safeFormatDate(threat.assignedAt)}
+                    </div>
+                )}
+
                 <div className={styles.cardDivider}/>
 
                 {/* 6. Action row */}
                 <div className={styles.cardActionRow}>
-                    {!isPublic && (
-                        <button className={styles.tertiaryAction} onClick={() => handleDiscard(threat.id)}>Discard</button>
+                    {!isPublic && mode === 'review' && (
+                        <>
+                            <button className={styles.tertiaryAction} onClick={() => handleDiscard(threat.id)}>Close out</button>
+                            <button className={styles.tertiaryAction} onClick={() => onRelease(threat.id)}>Release</button>
+                        </>
                     )}
                     {sourceLink && (
                         <a href={sourceLink} target="_blank" rel="noopener noreferrer" className={styles.linkAction}>
@@ -207,10 +216,16 @@ const ThreatCard = ({ threat, safeFormatDate, handlePromote, handleDiscard, onAc
                                 <LogIn size={12} /> Sign in to triage
                             </Link>
                         </>
+                    ) : mode === 'review' ? (
+                        <>
+                            <span style={{ flex: 1 }} />
+                            <button className={styles.secondaryAction} onClick={() => onAcknowledge(threat)}>Acknowledge</button>
+                            <button className={styles.primaryAction} onClick={() => onEscalate(threat.id)}>Escalate</button>
+                        </>
                     ) : (
                         <>
-                            <button className={styles.secondaryAction} onClick={() => onAcknowledge(threat)}>Acknowledge</button>
-                            <button className={styles.primaryAction} onClick={() => handlePromote(threat.id)}>Review</button>
+                            <span style={{ flex: 1 }} />
+                            <button className={styles.primaryAction} onClick={() => onPickUp(threat.id)}>Pick up</button>
                         </>
                     )}
                 </div>
@@ -258,6 +273,7 @@ const AcknowledgedCard = ({ threat, safeFormatDate }) => {
 const ThreatsView = ({ isPublic = false }) => {
     const [threats, setThreats] = useState([]);
     const [acknowledgedThreats, setAcknowledgedThreats] = useState([]);
+    const [reviewThreats, setReviewThreats] = useState([]);
     const { user: currentUser } = useAuth();
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -272,7 +288,6 @@ const ThreatsView = ({ isPublic = false }) => {
     const [filters, setFilters] = useState({ priority: 'All', days: '7', sector: 'All', startDate: null, endDate: null });
     const [showFilters, setShowFilters] = useState(false);
     const [showSortDropdown, setShowSortDropdown] = useState(false);
-    const navigate = useNavigate();
 
     const safeFormatDate = (d) => { 
         try { 
@@ -324,22 +339,72 @@ const ThreatsView = ({ isPublic = false }) => {
         try { const res = await axios.get('/api/threats/acknowledged'); setAcknowledgedThreats(Array.isArray(res.data) ? res.data : []); } catch {}
     }, [isPublic]);
 
-    useEffect(() => { fetchThreats(); fetchAcknowledged(); }, [fetchThreats, fetchAcknowledged]);
+    const fetchReview = useCallback(async () => {
+        if (isPublic) return; // personal worklist is analyst-only
+        try { const res = await axios.get('/api/threats/mine'); setReviewThreats(Array.isArray(res.data) ? res.data : []); } catch {}
+    }, [isPublic]);
+
+    const refreshAll = useCallback(() => {
+        fetchThreats();
+        fetchAcknowledged();
+        fetchReview();
+    }, [fetchThreats, fetchAcknowledged, fetchReview]);
+
+    useEffect(() => { fetchThreats(); fetchAcknowledged(); fetchReview(); }, [fetchThreats, fetchAcknowledged, fetchReview]);
     useEffect(() => {
         const h = () => setShowBackToTop(window.scrollY > 300);
         window.addEventListener('scroll', h);
         return () => window.removeEventListener('scroll', h);
     }, []);
 
-    const handlePromote = async (id) => {
-        try { const res = await axios.post('/api/threats/promote', { ThreatId: id }); navigate(`/advisories/${res.data.advisory_id}`); toast.success('Assigned for review'); }
-        catch { toast.error('Failed to assign'); }
+    const handlePickUp = async (id) => {
+        const tid = toast.loading('Picking up...');
+        try {
+            await axios.post(`/api/threats/${id}/pickup`);
+            toast.success('Picked up — assigned to you', { id: tid });
+            refreshAll();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Could not pick up this threat', { id: tid });
+            refreshAll();
+        }
+    };
+
+    const handleRelease = async (id) => {
+        const tid = toast.loading('Releasing...');
+        try {
+            await axios.post(`/api/threats/${id}/release`);
+            toast.success('Returned to the pending queue', { id: tid });
+            refreshAll();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Could not release this threat', { id: tid });
+        }
+    };
+
+    const handleEscalate = async (id) => {
+        const tid = toast.loading('Escalating...');
+        try {
+            await axios.post(`/api/threats/${id}/escalate`);
+            toast.success('Escalated to advisory', { id: tid });
+            refreshAll();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Could not escalate this threat', { id: tid });
+        }
     };
 
     const handleDiscard = async (id) => {
-        const tid = toast.loading('Discarding...');
-        try { await axios.post('/api/threats/discard', { ThreatId: id }); toast.success('Threat discarded', { id: tid }); setThreats(p => p.filter(t => t.id !== id)); }
-        catch { toast.error('Failed to discard', { id: tid }); }
+        const tid = toast.loading('Closing out...');
+        try {
+            await axios.post('/api/threats/discard', {
+                ThreatId: id,
+                Analyst: currentUser?.email || currentUser?.userName || 'Analyst',
+            });
+            toast.success('Threat closed out', { id: tid });
+            setThreats(p => p.filter(t => t.id !== id));
+            setReviewThreats(p => p.filter(t => t.id !== id));
+            fetchReview();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Failed to close out', { id: tid });
+        }
     };
 
     const handleAcknowledgeConfirm = async (id, note) => {
@@ -349,9 +414,14 @@ const ThreatsView = ({ isPublic = false }) => {
             await axios.post(`/api/threats/${id}/acknowledge`, { AcknowledgedBy: userName, Note: note });
             toast.success('Logged to audit trail', { id: tid });
             setThreats(p => p.filter(t => t.id !== id));
+            setReviewThreats(p => p.filter(t => t.id !== id));
             setAcknowledgeTarget(null);
             fetchAcknowledged();
-        } catch { toast.error('Failed to acknowledge', { id: tid }); setAcknowledgeTarget(null); }
+            fetchReview();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Failed to acknowledge', { id: tid });
+            setAcknowledgeTarget(null);
+        }
     };
 
     const handleExportCSV = () => {
@@ -527,6 +597,10 @@ const ThreatsView = ({ isPublic = false }) => {
     const pendingCount = safeThreats.length;
     const slaBreached = safeThreats.filter(t => isSlaBreached(t.ingestedAt)).length;
     const isAcknowledgedTab = activeTab === 'ACKNOWLEDGED';
+    const isReviewTab = activeTab === 'REVIEW';
+    const processedReview = (Array.isArray(reviewThreats) ? reviewThreats : [])
+        .filter(t => categoryFilter === 'All' || (t.category || 'Uncategorized') === categoryFilter)
+        .sort((a, b) => new Date(b.assignedAt || 0) - new Date(a.assignedAt || 0));
 
     return (
         <div className={styles.container}>
@@ -544,7 +618,7 @@ const ThreatsView = ({ isPublic = false }) => {
                         </p>
                     </div>
                     <div className={styles.headerActions}>
-                        <button className={styles.headerActionButton} onClick={() => { fetchThreats(true); fetchAcknowledged(); }} disabled={refreshing} title="Refresh">
+                        <button className={styles.headerActionButton} onClick={() => { fetchThreats(true); fetchAcknowledged(); fetchReview(); }} disabled={refreshing} title="Refresh">
                             <RotateCw size={14} className={refreshing ? styles.animateSpin : ''}/>
                         </button>
                         {isPublic ? (
@@ -577,6 +651,12 @@ const ThreatsView = ({ isPublic = false }) => {
                         <div className={styles.slaPulse}/>
                     </div>
                     {!isPublic && (
+                        <div className={styles.metricCard}>
+                            <div className={styles.metricValue}>{reviewThreats.length}</div>
+                            <div className={styles.metricLabel}>In review</div>
+                        </div>
+                    )}
+                    {!isPublic && (
                         <div className={`${styles.metricCard} ${styles.metricAck}`}>
                             <div className={styles.metricValue}>{acknowledgedThreats.length}</div>
                             <div className={styles.metricLabel}>Acknowledged</div>
@@ -587,6 +667,11 @@ const ThreatsView = ({ isPublic = false }) => {
                 <div className={styles.toolbarRow}>
                     <div className={styles.tabGroup}>
                         <button className={`${styles.tab} ${activeTab === 'PENDING' ? styles.tabActive : ''}`} onClick={() => setActiveTab('PENDING')}>Pending</button>
+                        {!isPublic && (
+                            <button className={`${styles.tab} ${activeTab === 'REVIEW' ? styles.tabActive : ''}`} onClick={() => setActiveTab('REVIEW')}>
+                                Review {reviewThreats.length > 0 && <span className={styles.tabBadge}>{reviewThreats.length}</span>}
+                            </button>
+                        )}
                         {!isPublic && (
                             <button className={`${styles.tab} ${activeTab === 'ACKNOWLEDGED' ? styles.tabActive : ''}`} onClick={() => setActiveTab('ACKNOWLEDGED')}>
                                 Acknowledged {acknowledgedThreats.length > 0 && <span className={styles.tabBadge}>{acknowledgedThreats.length}</span>}
@@ -672,13 +757,20 @@ const ThreatsView = ({ isPublic = false }) => {
                 acknowledgedThreats.length === 0
                     ? <EmptyState title="No acknowledged topics" message="Topics you acknowledge will appear here as an audit trail."/>
                     : <div className={styles.list}>{acknowledgedThreats.map(t => <AcknowledgedCard key={t.id} threat={t} safeFormatDate={safeFormatDate}/>)}</div>
+            ) : isReviewTab ? (
+                processedReview.length === 0
+                    ? <EmptyState title="Nothing in review" message="Pick up a threat from the Pending tab to start reviewing it. Picked-up items are reserved for you."/>
+                    : <div className={styles.list}>{processedReview.map(t =>
+                        <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="review"
+                            onRelease={handleRelease} onEscalate={handleEscalate} onAcknowledge={setAcknowledgeTarget} handleDiscard={handleDiscard}/>
+                    )}</div>
             ) : (
                 processedThreats.length === 0
                     ? <EmptyState title="No topics found" message="Try adjusting your filters or ingesting new data."
                         action={<button className={styles.refreshButton} onClick={() => { setFilters({ priority:'All', days:'7', sector:'All', startDate:null, endDate:null }); setCategoryFilter('All'); }}>Reset Filters</button>}/>
                     : <div className={styles.list}>{processedThreats.map(t =>
-                        <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget}
-                            handlePromote={handlePromote} handleDiscard={handleDiscard} onAcknowledge={setAcknowledgeTarget}/>
+                        <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="pending"
+                            onPickUp={handlePickUp}/>
                     )}</div>
             )}
 
