@@ -7,6 +7,7 @@ import { toast } from 'react-hot-toast';
 import EmptyState from '../components/common/EmptyState';
 import IntelligenceFilterBar from '../components/intelligence/IntelligenceFilterBar';
 import ThreatDetailsModal from '../components/intelligence/ThreatDetailsModal';
+import ThreatReviewModal from '../components/intelligence/ThreatReviewModal';
 import Select from '../components/common/Select';
 import styles from './TopicsView.module.css';
 
@@ -195,8 +196,8 @@ const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, h
                 <div className={styles.cardActionRow}>
                     {!isPublic && mode === 'review' && (
                         <>
-                            <button className={styles.tertiaryAction} onClick={() => handleDiscard(threat.id)}>Close out</button>
-                            <button className={styles.tertiaryAction} onClick={() => onRelease(threat.id)}>Release</button>
+                            <button className={styles.reviewTertiary} onClick={() => handleDiscard(threat.id)}>Close out</button>
+                            <button className={styles.reviewTertiary} onClick={() => onRelease(threat.id)}>Release</button>
                         </>
                     )}
                     {sourceLink && (
@@ -219,8 +220,8 @@ const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, h
                     ) : mode === 'review' ? (
                         <>
                             <span style={{ flex: 1 }} />
-                            <button className={styles.secondaryAction} onClick={() => onAcknowledge(threat)}>Acknowledge</button>
-                            <button className={styles.primaryAction} onClick={() => onEscalate(threat.id)}>Escalate</button>
+                            <button className={styles.reviewSecondary} onClick={() => onAcknowledge(threat)}>Acknowledge</button>
+                            <button className={styles.reviewPrimary} onClick={() => onEscalate(threat.id)}>Escalate</button>
                         </>
                     ) : (
                         <>
@@ -388,6 +389,29 @@ const ThreatsView = ({ isPublic = false }) => {
             refreshAll();
         } catch (e) {
             toast.error(e.response?.data?.message || 'Could not escalate this threat', { id: tid });
+        }
+    };
+
+    const handleBuildReport = async (id) => {
+        const tid = toast.loading('Building report...');
+        try {
+            const res = await axios.post('/api/reports/create', { artifact_id: id, type: 'Threat' });
+            const reportId = res.data?.id;
+            if (reportId) {
+                const dl = await axios.get(`/api/reports/download?id=${reportId}`, { responseType: 'blob' });
+                const url = window.URL.createObjectURL(new Blob([dl.data], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+                const a = document.createElement('a');
+                a.href = url;
+                const title = (res.data?.title || 'threat').replace(/[^\w-]+/g, '_').slice(0, 80);
+                a.setAttribute('download', `threat_report_${title}.docx`);
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+            }
+            toast.success('Report generated', { id: tid });
+        } catch (err) {
+            toast.error(`Report generation failed: ${err.response?.data || err.message}`, { id: tid });
         }
     };
 
@@ -605,7 +629,15 @@ const ThreatsView = ({ isPublic = false }) => {
     return (
         <div className={styles.container}>
             {acknowledgeTarget && <AcknowledgeModal threat={acknowledgeTarget} onConfirm={handleAcknowledgeConfirm} onClose={() => setAcknowledgeTarget(null)}/>}
-            {detailsTarget && <ThreatDetailsModal threat={detailsTarget} isPublic={isPublic} onClose={() => setDetailsTarget(null)}/>}
+            {detailsTarget && (isPublic
+                ? <ThreatDetailsModal threat={detailsTarget} isPublic onClose={() => setDetailsTarget(null)}/>
+                : <ThreatReviewModal
+                    threat={detailsTarget}
+                    onClose={() => setDetailsTarget(null)}
+                    onBuildReport={handleBuildReport}
+                    onAcknowledge={(t) => { setDetailsTarget(null); setAcknowledgeTarget(t); }}
+                    onDiscard={handleDiscard}
+                />)}
 
             <header className={styles.header}>
                 <div className={styles.headerTitleRow}>

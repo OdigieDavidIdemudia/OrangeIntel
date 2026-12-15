@@ -608,10 +608,10 @@
 }
 
 /* Severity Accents */
-.severityCritical { border-left-color: var(--severity-critical-border); }
-.severityHigh { border-left-color: var(--severity-high-border); }
-.severityMedium { border-left-color: var(--severity-medium-border); }
-.severityLow { border-left-color: var(--severity-low-border); }
+.severityCritical { border-left-color: var(--severity-critical-border); --card-accent: var(--severity-critical-border); --card-accent-bg: var(--severity-critical-bg); }
+.severityHigh { border-left-color: var(--severity-high-border); --card-accent: var(--severity-high-border); --card-accent-bg: var(--severity-high-bg); }
+.severityMedium { border-left-color: var(--severity-medium-border); --card-accent: var(--severity-medium-border); --card-accent-bg: var(--severity-medium-bg); }
+.severityLow { border-left-color: var(--severity-low-border); --card-accent: var(--severity-low-border); --card-accent-bg: var(--severity-low-bg); }
 
 /* Animation */
 @keyframes fadeInSlideUp {
@@ -707,4 +707,51 @@
     color: var(--text-muted);
     align-self: center;
     padding: 0 2px;
+}
+
+/* Review-mode actions follow the card's severity accent */
+.reviewPrimary {
+    background: var(--card-accent-bg, var(--color-brand));
+    color: var(--card-accent, #fff);
+    border: 1px solid var(--card-accent, transparent);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.reviewPrimary:hover {
+    filter: brightness(1.12);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.reviewSecondary {
+    background: transparent;
+    color: var(--card-accent, var(--color-info));
+    border: 1px solid var(--card-accent, var(--color-info-border));
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.reviewSecondary:hover {
+    background: var(--card-accent-bg, transparent);
+}
+.reviewTertiary {
+    background: transparent;
+    color: var(--card-accent, var(--text-muted));
+    border: none;
+    padding: 6px 4px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    opacity: 0.85;
+    transition: all 0.2s;
+}
+.reviewTertiary:hover {
+    opacity: 1;
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
