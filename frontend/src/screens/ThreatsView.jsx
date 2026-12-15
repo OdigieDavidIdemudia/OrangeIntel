@@ -8,6 +8,7 @@ import EmptyState from '../components/common/EmptyState';
 import IntelligenceFilterBar from '../components/intelligence/IntelligenceFilterBar';
 import ThreatDetailsModal from '../components/intelligence/ThreatDetailsModal';
 import ThreatReviewModal from '../components/intelligence/ThreatReviewModal';
+import AssignThreatModal from '../components/intelligence/AssignThreatModal';
 import Select from '../components/common/Select';
 import styles from './TopicsView.module.css';
 
@@ -91,7 +92,7 @@ const AcknowledgeModal = ({ threat, onConfirm, onClose }) => {
 };
 
 // ─── Threat Card ─────────────────────────────────────────────
-const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, handleDiscard, onAcknowledge, isPublic, onOpen, mode = 'pending' }) => {
+const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, handleDiscard, onAcknowledge, isPublic, onOpen, mode = 'pending', canAssign = false, onAssign }) => {
     const score = Math.round(threat.confidence);
     const category = threat.category && threat.category !== 'Uncategorized' ? threat.category : 'Needs Classification';
     const sla = isSlaBreached(threat.ingestedAt);
@@ -198,6 +199,9 @@ const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, h
                         <>
                             <button className={styles.reviewTertiary} onClick={() => handleDiscard(threat.id)}>Close out</button>
                             <button className={styles.reviewTertiary} onClick={() => onRelease(threat.id)}>Release</button>
+                            {canAssign && (
+                                <button className={styles.reviewTertiary} onClick={() => onAssign(threat)}>Assign to</button>
+                            )}
                         </>
                     )}
                     {sourceLink && (
@@ -226,6 +230,9 @@ const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, h
                     ) : (
                         <>
                             <span style={{ flex: 1 }} />
+                            {canAssign && (
+                                <button className={styles.secondaryAction} onClick={() => onAssign(threat)} title="Assign this threat to an analyst">Assign to</button>
+                            )}
                             <button className={styles.primaryAction} onClick={() => onPickUp(threat.id)}>Pick up</button>
                         </>
                     )}
@@ -285,6 +292,9 @@ const ThreatsView = ({ isPublic = false }) => {
     const [categoryFilter, setCategoryFilter] = useState('All');
     const [acknowledgeTarget, setAcknowledgeTarget] = useState(null);
     const [detailsTarget, setDetailsTarget] = useState(null);
+    const [assignTarget, setAssignTarget] = useState(null);
+    const [assigning, setAssigning] = useState(false);
+    const isAdmin = currentUser?.roles?.some(r => /^(admin|super_admin)$/i.test(r));
     const [showBackToTop, setShowBackToTop] = useState(false);
     const [filters, setFilters] = useState({ priority: 'All', days: '7', sector: 'All', startDate: null, endDate: null });
     const [showFilters, setShowFilters] = useState(false);
@@ -412,6 +422,21 @@ const ThreatsView = ({ isPublic = false }) => {
             toast.success('Report generated', { id: tid });
         } catch (err) {
             toast.error(`Report generation failed: ${err.response?.data || err.message}`, { id: tid });
+        }
+    };
+
+    const handleAssign = async (user) => {
+        if (!assignTarget) return;
+        setAssigning(true);
+        try {
+            const res = await axios.post(`/api/threats/${assignTarget.id}/assign`, { AssigneeUserId: user.id });
+            toast.success(res.data?.message || `Assigned to ${user.fullName || user.email || user.userName}`, { duration: 6000 });
+            setAssignTarget(null);
+            refreshAll();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Failed to assign threat');
+        } finally {
+            setAssigning(false);
         }
     };
 
@@ -638,6 +663,14 @@ const ThreatsView = ({ isPublic = false }) => {
                     onAcknowledge={(t) => { setDetailsTarget(null); setAcknowledgeTarget(t); }}
                     onDiscard={handleDiscard}
                 />)}
+            {assignTarget && (
+                <AssignThreatModal
+                    threat={assignTarget}
+                    onClose={() => { if (!assigning) setAssignTarget(null); }}
+                    onAssign={handleAssign}
+                    busy={assigning}
+                />
+            )}
 
             <header className={styles.header}>
                 <div className={styles.headerTitleRow}>
@@ -794,7 +827,8 @@ const ThreatsView = ({ isPublic = false }) => {
                     ? <EmptyState title="Nothing in review" message="Pick up a threat from the Pending tab to start reviewing it. Picked-up items are reserved for you."/>
                     : <div className={styles.list}>{processedReview.map(t =>
                         <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="review"
-                            onRelease={handleRelease} onEscalate={handleEscalate} onAcknowledge={setAcknowledgeTarget} handleDiscard={handleDiscard}/>
+                            onRelease={handleRelease} onEscalate={handleEscalate} onAcknowledge={setAcknowledgeTarget} handleDiscard={handleDiscard}
+                            canAssign={isAdmin} onAssign={setAssignTarget}/>
                     )}</div>
             ) : (
                 processedThreats.length === 0
@@ -802,7 +836,7 @@ const ThreatsView = ({ isPublic = false }) => {
                         action={<button className={styles.refreshButton} onClick={() => { setFilters({ priority:'All', days:'7', sector:'All', startDate:null, endDate:null }); setCategoryFilter('All'); }}>Reset Filters</button>}/>
                     : <div className={styles.list}>{processedThreats.map(t =>
                         <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="pending"
-                            onPickUp={handlePickUp}/>
+                            onPickUp={handlePickUp} canAssign={isAdmin} onAssign={setAssignTarget}/>
                     )}</div>
             )}
 
