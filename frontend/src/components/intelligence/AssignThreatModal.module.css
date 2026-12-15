@@ -14,6 +14,7 @@
     width: 100%;
     max-width: 520px;
     max-height: 86vh;
+    max-height: 86dvh;
     display: flex;
     flex-direction: column;
     background: var(--bg-panel);
@@ -21,6 +22,8 @@
     border-radius: 12px;
     box-shadow: var(--shadow-md, 0 20px 40px rgba(0, 0, 0, 0.35));
     padding: 1.25rem 1.4rem 1.1rem;
+    box-sizing: border-box;
+    outline: none;
 }
 
 .header {
@@ -35,9 +38,9 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 0.63rem;
+    font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--color-brand);
     margin-bottom: 4px;
@@ -45,28 +48,42 @@
 
 .title {
     margin: 0;
-    font-size: 1.02rem;
+    font-size: 1.05rem;
     line-height: 1.35;
     color: var(--text-primary);
 }
 
 .close {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
     background: transparent;
     border: none;
     color: var(--text-muted);
     cursor: pointer;
-    padding: 4px;
-    border-radius: 6px;
+    padding: 0;
+    border-radius: 8px;
     display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .close:hover { background: var(--bg-hover); color: var(--text-primary); }
 
 .hint {
     margin: 0 0 0.85rem;
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     line-height: 1.5;
     color: var(--text-muted);
+}
+
+.searchLabel {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
 }
 
 .searchWrap {
@@ -76,32 +93,38 @@
 
 .searchIcon {
     position: absolute;
-    left: 10px;
+    left: 12px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--text-muted);
+    pointer-events: none;
 }
 
 .search {
     width: 100%;
+    min-height: 44px;
     box-sizing: border-box;
-    padding: 8px 10px 8px 30px;
-    border-radius: 6px;
+    padding: 10px 12px 10px 34px;
+    border-radius: 8px;
     border: 1px solid var(--border-color);
     background: var(--bg-app);
     color: var(--text-primary);
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.search:focus { border-color: var(--color-brand); }
+.search:focus {
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
 
 .list {
     display: flex;
     flex-direction: column;
     gap: 4px;
     overflow-y: auto;
-    min-height: 80px;
+    min-height: 88px;
     max-height: 300px;
     padding-right: 2px;
     margin-bottom: 0.9rem;
@@ -110,16 +133,19 @@
 .userRow {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
     width: 100%;
+    min-height: 44px;
     text-align: left;
     padding: 8px 10px;
-    border-radius: 7px;
+    border-radius: 8px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--text-primary);
     cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
+    box-sizing: border-box;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .userRow:hover { background: var(--bg-hover); }
@@ -130,24 +156,24 @@
 }
 
 .avatar {
-    flex: 0 0 30px;
-    width: 30px;
-    height: 30px;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     font-weight: 700;
     color: var(--color-brand);
     background: rgba(13, 148, 136, 0.14);
     border: 1px solid rgba(13, 148, 136, 0.3);
 }
 
-.userText { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.userText { display: flex; flex-direction: column; flex: 1; min-width: 150px; }
 
 .userName {
-    font-size: 0.84rem;
+    font-size: 0.86rem;
     font-weight: 600;
     color: var(--text-primary);
     overflow: hidden;
@@ -156,7 +182,7 @@
 }
 
 .userMeta {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     color: var(--text-muted);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -166,20 +192,21 @@
 .role {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
-    font-size: 0.62rem;
+    gap: 4px;
+    margin-left: auto;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: capitalize;
     color: var(--text-muted);
     border: 1px solid var(--border-color);
-    border-radius: 4px;
-    padding: 2px 6px;
+    border-radius: 6px;
+    padding: 3px 8px;
     white-space: nowrap;
 }
 
 .state, .stateError {
     padding: 1.1rem 0.25rem;
-    font-size: 0.82rem;
+    font-size: 0.85rem;
     color: var(--text-muted);
     display: flex;
     align-items: center;
@@ -187,6 +214,55 @@
 }
 
 .stateError { color: var(--color-danger); }
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.skeletonRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 10px;
+}
+
+.skeletonAvatar {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-hover);
+    animation: assignPulse 1.2s ease-in-out infinite;
+}
+
+.skeletonLines {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+}
+
+.skeletonLine {
+    display: block;
+    height: 10px;
+    border-radius: 4px;
+    background: var(--bg-hover);
+    animation: assignPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes assignPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+}
 
 .footer {
     display: flex;
@@ -198,14 +274,17 @@
 }
 
 .cancel {
-    padding: 7px 14px;
-    border-radius: 6px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 8px;
     border: 1px solid var(--border-color);
     background: transparent;
     color: var(--text-secondary);
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .cancel:hover { background: var(--bg-hover); color: var(--text-primary); }
@@ -214,14 +293,17 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 7px 14px;
-    border-radius: 6px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 8px;
     border: 1px solid var(--color-brand);
     background: var(--color-brand);
     color: var(--color-brand-contrast);
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
 .confirm:hover { background: var(--color-brand-hover); }
@@ -231,4 +313,11 @@
 
 @keyframes spin {
     to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+    .backdrop { padding: 0.75rem; align-items: flex-end; }
+    .panel { padding: 1rem; max-height: 92dvh; }
+    .role { margin-left: 42px; flex-basis: 100%; width: fit-content; }
+    .footer { flex-wrap: wrap; }
 }

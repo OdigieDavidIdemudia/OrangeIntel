@@ -58,7 +58,7 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .headerActionButton:hover {
@@ -79,7 +79,7 @@
     align-items: center;
     gap: 6px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 [data-theme='dark'] .headerIngestButton {
@@ -183,7 +183,7 @@
     color: var(--text-muted);
     cursor: pointer;
     position: relative;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
     border-bottom: 2px solid transparent;
 }
 
@@ -234,7 +234,7 @@
     align-items: center;
     gap: 10px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
     height: 34px;
 }
 
@@ -297,7 +297,7 @@
     align-items: center;
     gap: 10px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
     height: 34px;
 }
 
@@ -387,7 +387,7 @@
     border: 1px solid var(--border-color);
     border-left: 3px solid transparent;
     border-radius: 8px;
-    transition: all 120ms ease;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease, opacity 120ms ease, transform 120ms ease;
     box-shadow: var(--shadow-sm);
     overflow: hidden;
 }
@@ -549,7 +549,7 @@
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 [data-theme='dark'] .primaryAction {
@@ -570,7 +570,7 @@
     font-size: 13px;
     font-weight: 400;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .secondaryAction:hover {
@@ -589,7 +589,7 @@
     font-size: 13px;
     font-weight: 400;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .tertiaryAction:hover {
@@ -667,7 +667,7 @@
     justify-content: center;
     cursor: pointer;
     box-shadow: var(--shadow-md);
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .backToTop:hover {
@@ -719,7 +719,7 @@
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 .reviewPrimary:hover {
     filter: brightness(1.12);
@@ -734,7 +734,7 @@
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 .reviewSecondary:hover {
     background: var(--card-accent-bg, transparent);
@@ -748,10 +748,39 @@
     font-weight: 500;
     cursor: pointer;
     opacity: 0.85;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 .reviewTertiary:hover {
     opacity: 1;
     text-decoration: underline;
     text-underline-offset: 2px;
 }
+/* Portable Design Standard corrections (44px targets, nowrap labels, 12px floor) */
+.primaryAction,
+.secondaryAction,
+.reviewPrimary,
+.reviewSecondary {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+.tertiaryAction,
+.reviewTertiary {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
+.linkAction {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+.cardActionRow { flex-wrap: wrap; }
+.tab { min-height: 44px; }
+.categoryBadge, .cardTimestamp, .metaLabel, .metricLabel { font-size: 0.75rem; }
+.sourceChip { font-size: 0.72rem; }
+.techniqueChip { font-size: 0.75rem; }

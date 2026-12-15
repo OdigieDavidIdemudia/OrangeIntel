@@ -20,6 +20,7 @@
     width: 100%;
     max-width: 720px;
     max-height: 88vh;
+    max-height: 88dvh;
     overflow-y: auto;
     background: var(--bg-panel);
     border: 1px solid var(--border-color);
@@ -55,7 +56,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -82,7 +83,7 @@
     border: none;
     color: var(--text-muted);
     cursor: pointer;
-    padding: 4px;
+    width: 44px; height: 44px; padding: 0;
     border-radius: 6px;
     display: flex;
     align-items: center;
@@ -119,7 +120,7 @@
 }
 
 .metaLabel {
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -140,7 +141,7 @@
 
 .sectionLabel {
     display: block;
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -164,7 +165,7 @@
 
 .tag {
     font-family: var(--font-mono, monospace);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 600;
     padding: 3px 8px;
     border-radius: 4px;
@@ -201,7 +202,7 @@
     flex: 0 0 60px;
     color: var(--text-muted);
     text-transform: uppercase;
-    font-size: 0.6rem;
+    font-size: 0.72rem;
     letter-spacing: 0.04em;
 }
 
@@ -241,7 +242,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 0.55rem 1rem;
+    min-height: 44px; padding: 10px 16px; white-space: nowrap;
     border-radius: 6px;
     font-size: 0.8rem;
     font-weight: 600;

@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast';
 import styles from './ThreatReviewModal.module.css';
 import { parseRecommendations } from '../../utils/recommendations';
 import { buildSourceInfo } from '../../utils/threatSource';
+import useDialogFocus from '../../utils/useDialogFocus';
 
 import axios from 'axios';
 
@@ -43,6 +44,7 @@ const ThreatReviewModal = ({ threat, onClose, onBuildReport, onAcknowledge, onDi
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
     }, [handleKey]);
+    const panelRef = useDialogFocus(!!threat);
 
     if (!threat) return null;
 
@@ -117,7 +119,7 @@ const ThreatReviewModal = ({ threat, onClose, onBuildReport, onAcknowledge, onDi
 
     return (
         <div className={styles.overlay} onClick={onClose}>
-            <div className={styles.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={threat.title}>
+            <div ref={panelRef} tabIndex={-1} className={styles.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={threat.title}>
                 <div className={styles.header}>
                     <div className={styles.titleBlock}>
                         <h2>{threat.title}</h2>

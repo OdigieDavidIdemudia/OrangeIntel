@@ -127,7 +127,7 @@
     padding: 0 16px;
     font-size: 14px;
     color: var(--text-primary);
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
     outline: none;
 }
 
@@ -166,7 +166,7 @@
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
     box-shadow: 0 4px 12px rgba(13, 148, 136, 0.2);
 }
 
@@ -241,7 +241,7 @@
     font-size: 13px;
     font-weight: 600;
     text-decoration: none;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .publicFeedLink:hover {
@@ -326,7 +326,7 @@
     justify-content: center;
     color: var(--text-secondary);
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .pageThemeToggle:hover {

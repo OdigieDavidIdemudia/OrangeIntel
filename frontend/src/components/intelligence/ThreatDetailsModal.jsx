@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Clock, ExternalLink, Layers, LogIn, ShieldAlert } from 'lucide-react';
+import useDialogFocus from '../../utils/useDialogFocus';
 import styles from './ThreatDetailsModal.module.css';
 
 const formatDate = (value) => {
@@ -16,6 +17,7 @@ const formatDate = (value) => {
 };
 
 const ThreatDetailsModal = ({ threat, isPublic = false, onClose }) => {
+    const panelRef = useDialogFocus(!!threat);
     useEffect(() => {
         if (!threat) return undefined;
         const onKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -52,6 +54,8 @@ const ThreatDetailsModal = ({ threat, isPublic = false, onClose }) => {
     return (
         <div className={styles.backdrop} onClick={onClose} role="presentation">
             <div
+                ref={panelRef}
+                tabIndex={-1}
                 className={styles.panel}
                 role="dialog"
                 aria-modal="true"

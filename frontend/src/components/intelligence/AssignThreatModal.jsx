@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { X, UserCheck, Search, Shield, Loader2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import useDialogFocus from '../../utils/useDialogFocus';
 import styles from './AssignThreatModal.module.css';
 
 const roleLabel = (roles) => (roles || []).join(', ').replace(/_/g, ' ') || 'analyst';
@@ -12,6 +13,7 @@ const AssignThreatModal = ({ threat, onClose, onAssign, busy = false }) => {
     const [loadError, setLoadError] = useState(null);
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState('');
+    const panelRef = useDialogFocus(!!threat);
 
     useEffect(() => {
         if (!threat) return undefined;
@@ -49,37 +51,58 @@ const AssignThreatModal = ({ threat, onClose, onAssign, busy = false }) => {
 
     return (
         <div className={styles.backdrop} onClick={onClose} role="presentation">
-            <div className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="assign-title" onClick={(e) => e.stopPropagation()}>
+            <div
+                ref={panelRef}
+                tabIndex={-1}
+                className={styles.panel}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="assign-title"
+                onClick={(e) => e.stopPropagation()}
+            >
                 <div className={styles.header}>
                     <div>
-                        <span className={styles.eyebrow}><UserCheck size={12} /> Assign threat</span>
+                        <span className={styles.eyebrow}><UserCheck size={13} aria-hidden="true" /> Assign threat</span>
                         <h2 id="assign-title" className={styles.title}>{threat.title}</h2>
                     </div>
-                    <button className={styles.close} onClick={onClose} aria-label="Close"><X size={18} /></button>
+                    <button type="button" className={styles.close} onClick={onClose} aria-label="Close assign dialog"><X size={18} aria-hidden="true" /></button>
                 </div>
                 <p className={styles.hint}>
                     The chosen analyst gets the threat in their <strong>Review</strong> tab, it leaves Pending, and they receive an email notification.
                 </p>
 
+                <label htmlFor="assign-search" className={styles.searchLabel}>Search analysts</label>
                 <div className={styles.searchWrap}>
-                    <Search size={14} className={styles.searchIcon} />
+                    <Search size={14} className={styles.searchIcon} aria-hidden="true" />
                     <input
+                        id="assign-search"
                         className={styles.search}
-                        placeholder="Search analysts by name or email…"
+                        placeholder="Name or email…"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        autoFocus
+                        autoComplete="off"
                     />
                 </div>
 
                 {loading ? (
-                    <div className={styles.state}><Loader2 size={16} className={styles.spin} /> Loading users…</div>
+                    <div className={styles.list} role="status" aria-live="polite" aria-busy="true">
+                        <span className={styles.srOnly}>Loading analysts…</span>
+                        {[1, 2, 3, 4].map(i => (
+                            <div key={i} className={styles.skeletonRow} aria-hidden="true">
+                                <span className={styles.skeletonAvatar} />
+                                <span className={styles.skeletonLines}>
+                                    <span className={styles.skeletonLine} style={{ width: '52%' }} />
+                                    <span className={styles.skeletonLine} style={{ width: '76%' }} />
+                                </span>
+                            </div>
+                        ))}
+                    </div>
                 ) : loadError ? (
-                    <div className={styles.stateError}>{String(loadError)}</div>
+                    <div className={styles.stateError} role="alert">{String(loadError)}</div>
                 ) : filtered.length === 0 ? (
-                    <div className={styles.state}>No users match “{search}”.</div>
+                    <div className={styles.state} role="status">No users match “{search}”.</div>
                 ) : (
-                    <div className={styles.list} role="listbox">
+                    <div className={styles.list} role="listbox" aria-label="Analysts">
                         {filtered.map(u => {
                             const name = u.fullName || u.userName || u.email;
                             const active = u.id === selectedId;
@@ -92,12 +115,12 @@ const AssignThreatModal = ({ threat, onClose, onAssign, busy = false }) => {
                                     className={`${styles.userRow} ${active ? styles.userRowActive : ''}`}
                                     onClick={() => setSelectedId(u.id)}
                                 >
-                                    <span className={styles.avatar}>{(name || 'U').slice(0, 2).toUpperCase()}</span>
+                                    <span className={styles.avatar} aria-hidden="true">{(name || 'U').slice(0, 2).toUpperCase()}</span>
                                     <span className={styles.userText}>
                                         <span className={styles.userName}>{name}</span>
                                         <span className={styles.userMeta}>{u.email}</span>
                                     </span>
-                                    <span className={styles.role}><Shield size={10} /> {roleLabel(u.roles)}</span>
+                                    <span className={styles.role}><Shield size={11} aria-hidden="true" /> {roleLabel(u.roles)}</span>
                                 </button>
                             );
                         })}
@@ -105,9 +128,11 @@ const AssignThreatModal = ({ threat, onClose, onAssign, busy = false }) => {
                 )}
 
                 <div className={styles.footer}>
-                    <button className={styles.cancel} onClick={onClose} disabled={busy}>Cancel</button>
-                    <button className={styles.confirm} onClick={handleConfirm} disabled={!selected || busy}>
-                        {busy ? <><Loader2 size={13} className={styles.spin} /> Assigning…</> : <><UserCheck size={13} /> {selected ? `Assign to ${selected.fullName || selected.userName || selected.email}` : 'Assign'}</>}
+                    <button type="button" className={styles.cancel} onClick={onClose} disabled={busy}>Cancel</button>
+                    <button type="button" className={styles.confirm} onClick={handleConfirm} disabled={!selected || busy}>
+                        {busy
+                            ? <><Loader2 size={14} className={styles.spin} aria-hidden="true" /> Assigning…</>
+                            : <><UserCheck size={14} aria-hidden="true" /> {selected ? `Assign to ${selected.fullName || selected.userName || selected.email}` : 'Assign'}</>}
                     </button>
                 </div>
             </div>

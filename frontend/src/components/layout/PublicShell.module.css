@@ -34,7 +34,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -49,13 +49,13 @@
     background: none;
     border: none;
     color: var(--text-secondary);
-    padding: 0.5rem;
+    width: 44px; height: 44px; padding: 0;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
 }
 
 .iconButton:hover {
@@ -67,7 +67,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.5rem 1rem;
+    min-height: 44px; padding: 8px 16px; white-space: nowrap;
     border-radius: 6px;
     background-color: var(--color-brand);
     color: var(--color-brand-contrast);
