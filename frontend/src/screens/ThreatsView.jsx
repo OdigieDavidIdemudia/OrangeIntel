@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
-import { ArrowRight, Trash2, Clock, AlertCircle, RotateCw, ArrowUp, CheckCheck, X, Layers, Zap, Database, Download, Filter, ChevronDown, ArrowUpDown, SlidersHorizontal, LogIn, Share2, Sparkles } from 'lucide-react';
+import { ArrowRight, Trash2, Clock, AlertCircle, RotateCw, ArrowUp, CheckCheck, X, Layers, Zap, Database, Download, Filter, ChevronDown, ArrowUpDown, SlidersHorizontal, LogIn, Share2, Sparkles, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
@@ -56,6 +56,64 @@ const isSlaBreached = (ingestedAt) => {
     return hrs > 48;
 };
 
+const PAGE_SIZE = 15;
+
+const matchesQuery = (threat, query) => {
+    const q = (query || '').trim().toLowerCase();
+    if (!q) return true;
+    const source = typeof threat.source === 'string' ? threat.source : (threat.source?.name || '');
+    const haystack = [
+        threat.title,
+        threat.summary,
+        threat.category,
+        source,
+        threat.acknowledgedBy,
+        threat.acknowledgementNote,
+    ].filter(Boolean).join(' ').toLowerCase();
+    return q.split(/\s+/).every(term => haystack.includes(term));
+};
+
+const Pager = ({ page, totalPages, totalItems, onPage }) => {
+    if (totalItems === 0) return null;
+    const from = (page - 1) * PAGE_SIZE + 1;
+    const to = Math.min(totalItems, page * PAGE_SIZE);
+
+    const numbers = [];
+    if (totalPages <= 7) {
+        for (let i = 1; i <= totalPages; i++) numbers.push(i);
+    } else {
+        numbers.push(1);
+        if (page > 3) numbers.push('…');
+        for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) numbers.push(i);
+        if (page < totalPages - 2) numbers.push('…');
+        numbers.push(totalPages);
+    }
+
+    return (
+        <nav className={styles.pager} aria-label="Threat list pagination">
+            <span className={styles.pagerInfo}>Showing {from}–{to} of {totalItems}</span>
+            <div className={styles.pagerControls}>
+                <button type="button" className={styles.pagerButton} onClick={() => onPage(page - 1)} disabled={page <= 1}>Previous</button>
+                {numbers.map((n, i) => n === '…'
+                    ? <span key={`gap-${i}`} className={styles.pagerEllipsis} aria-hidden="true">…</span>
+                    : (
+                        <button
+                            key={n}
+                            type="button"
+                            className={`${styles.pagerButton} ${n === page ? styles.pagerButtonActive : ''}`}
+                            aria-current={n === page ? 'page' : undefined}
+                            aria-label={`Page ${n}`}
+                            onClick={() => onPage(n)}
+                        >
+                            {n}
+                        </button>
+                    ))}
+                <button type="button" className={styles.pagerButton} onClick={() => onPage(page + 1)} disabled={page >= totalPages}>Next</button>
+            </div>
+        </nav>
+    );
+};
+
 // ─── Acknowledge Modal ───────────────────────────────────────
 const AcknowledgeModal = ({ threat, onConfirm, onClose }) => {
     const [note, setNote] = useState('');
@@ -92,7 +150,7 @@ const AcknowledgeModal = ({ threat, onConfirm, onClose }) => {
 };
 
 // ─── Threat Card ─────────────────────────────────────────────
-const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, handleDiscard, onAcknowledge, isPublic, onOpen, mode = 'pending', canAssign = false, onAssign }) => {
+const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, onAcknowledge, isPublic, onOpen, mode = 'pending', canAssign = false, onAssign }) => {
     const score = Math.round(threat.confidence);
     const category = threat.category && threat.category !== 'Uncategorized' ? threat.category : 'Needs Classification';
     const sla = isSlaBreached(threat.ingestedAt);
@@ -197,8 +255,7 @@ const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, h
                 <div className={styles.cardActionRow}>
                     {!isPublic && mode === 'review' && (
                         <>
-                            <button className={styles.reviewTertiary} onClick={() => handleDiscard(threat.id)}>Close out</button>
-                            <button className={styles.reviewTertiary} onClick={() => onRelease(threat.id)}>Release</button>
+                            <button className={styles.reviewTertiary} onClick={() => onRelease(threat.id)}>Back to queue</button>
                             {canAssign && (
                                 <button className={styles.reviewTertiary} onClick={() => onAssign(threat)}>Assign to</button>
                             )}
@@ -299,6 +356,9 @@ const ThreatsView = ({ isPublic = false }) => {
     const [filters, setFilters] = useState({ priority: 'All', days: '7', sector: 'All', startDate: null, endDate: null });
     const [showFilters, setShowFilters] = useState(false);
     const [showSortDropdown, setShowSortDropdown] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [slaOnly, setSlaOnly] = useState(false);
+    const [page, setPage] = useState(1);
 
     const safeFormatDate = (d) => { 
         try { 
@@ -367,6 +427,19 @@ const ThreatsView = ({ isPublic = false }) => {
         window.addEventListener('scroll', h);
         return () => window.removeEventListener('scroll', h);
     }, []);
+
+    // Any change of view or filter starts back at page 1.
+    useEffect(() => { setPage(1); },
+        [activeTab, searchQuery, categoryFilter, sortOrder, slaOnly, filters.days, filters.priority, filters.sector]);
+
+    const changePage = (next) => {
+        setPage(next);
+        window.scrollTo({ top: 0 });
+    };
+    const openTab = (tab, { sla = false } = {}) => {
+        setActiveTab(tab);
+        setSlaOnly(sla);
+    };
 
     const handlePickUp = async (id) => {
         const tid = toast.loading('Picking up...');
@@ -633,6 +706,8 @@ const ThreatsView = ({ isPublic = false }) => {
     const allCategories = ['All', ...new Set(safeThreats.map(t => t.category || 'Uncategorized'))];
     const processedThreats = safeThreats
         .filter(t => categoryFilter === 'All' || (t.category || 'Uncategorized') === categoryFilter)
+        .filter(t => !slaOnly || isSlaBreached(t.ingestedAt))
+        .filter(t => matchesQuery(t, searchQuery))
         .sort((a, b) => {
             switch (sortOrder) {
                 case 'newest': return new Date(b.ingestedAt||0) - new Date(a.ingestedAt||0);
@@ -649,7 +724,28 @@ const ThreatsView = ({ isPublic = false }) => {
     const isReviewTab = activeTab === 'REVIEW';
     const processedReview = (Array.isArray(reviewThreats) ? reviewThreats : [])
         .filter(t => categoryFilter === 'All' || (t.category || 'Uncategorized') === categoryFilter)
+        .filter(t => matchesQuery(t, searchQuery))
         .sort((a, b) => new Date(b.assignedAt || 0) - new Date(a.assignedAt || 0));
+
+    const processedAcknowledged = (Array.isArray(acknowledgedThreats) ? acknowledgedThreats : [])
+        .filter(t => categoryFilter === 'All' || (t.category || 'Uncategorized') === categoryFilter)
+        .filter(t => matchesQuery(t, searchQuery))
+        .sort((a, b) => new Date(b.acknowledgedAt || 0) - new Date(a.acknowledgedAt || 0));
+
+    const paginate = (items) => {
+        const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+        const current = Math.min(page, totalPages);
+        return {
+            totalPages,
+            current,
+            items: items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE),
+        };
+    };
+    const pendingView = paginate(processedThreats);
+    const reviewView = paginate(processedReview);
+    const ackView = paginate(processedAcknowledged);
+    const pendingActive = !isReviewTab && !isAcknowledgedTab && !slaOnly;
+    const slaActive = !isReviewTab && !isAcknowledgedTab && slaOnly;
 
     return (
         <div className={styles.container}>
@@ -706,50 +802,107 @@ const ThreatsView = ({ isPublic = false }) => {
                 </div>
 
                 <div className={styles.metricCardsRow}>
-                    <div className={styles.metricCard}>
-                        <div className={styles.metricValue}>{pendingCount}</div>
-                        <div className={styles.metricLabel}>Pending</div>
-                    </div>
-                    <div className={`${styles.metricCard} ${styles.metricSla}`}>
-                        <div className={styles.metricValue}>{slaBreached}</div>
-                        <div className={styles.metricLabel}>SLA Breach</div>
-                        <div className={styles.slaPulse}/>
-                    </div>
+                    <button
+                        type="button"
+                        className={`${styles.metricCard} ${styles.metricClickable} ${pendingActive ? styles.metricActive : ''}`}
+                        onClick={() => openTab('PENDING')}
+                        aria-pressed={pendingActive}
+                        title="Show pending threats"
+                    >
+                        <span className={styles.metricValue}>{pendingCount}</span>
+                        <span className={styles.metricLabel}>Pending</span>
+                    </button>
+                    <button
+                        type="button"
+                        className={`${styles.metricCard} ${styles.metricSla} ${styles.metricClickable} ${slaActive ? styles.metricActive : ''}`}
+                        onClick={() => openTab('PENDING', { sla: true })}
+                        aria-pressed={slaActive}
+                        title="Show pending threats that breached SLA"
+                    >
+                        <span className={styles.metricValue}>{slaBreached}</span>
+                        <span className={styles.metricLabel}>SLA Breach</span>
+                        <span className={styles.slaPulse} aria-hidden="true"/>
+                    </button>
                     {!isPublic && (
-                        <div className={styles.metricCard}>
-                            <div className={styles.metricValue}>{reviewThreats.length}</div>
-                            <div className={styles.metricLabel}>In review</div>
-                        </div>
+                        <button
+                            type="button"
+                            className={`${styles.metricCard} ${styles.metricClickable} ${isReviewTab ? styles.metricActive : ''}`}
+                            onClick={() => openTab('REVIEW')}
+                            aria-pressed={isReviewTab}
+                            title="Show items you picked up for review"
+                        >
+                            <span className={styles.metricValue}>{reviewThreats.length}</span>
+                            <span className={styles.metricLabel}>In review</span>
+                        </button>
                     )}
                     {!isPublic && (
-                        <div className={`${styles.metricCard} ${styles.metricAck}`}>
-                            <div className={styles.metricValue}>{acknowledgedThreats.length}</div>
-                            <div className={styles.metricLabel}>Acknowledged</div>
-                        </div>
+                        <button
+                            type="button"
+                            className={`${styles.metricCard} ${styles.metricAck} ${styles.metricClickable} ${isAcknowledgedTab ? styles.metricActive : ''}`}
+                            onClick={() => openTab('ACKNOWLEDGED')}
+                            aria-pressed={isAcknowledgedTab}
+                            title="Show acknowledged threats"
+                        >
+                            <span className={styles.metricValue}>{acknowledgedThreats.length}</span>
+                            <span className={styles.metricLabel}>Acknowledged</span>
+                        </button>
                     )}
                 </div>
 
                 <div className={styles.toolbarRow}>
                     <div className={styles.tabGroup}>
-                        <button className={`${styles.tab} ${activeTab === 'PENDING' ? styles.tabActive : ''}`} onClick={() => setActiveTab('PENDING')}>Pending</button>
+                        <button className={`${styles.tab} ${activeTab === 'PENDING' ? styles.tabActive : ''}`} onClick={() => openTab('PENDING')}>Pending</button>
                         {!isPublic && (
-                            <button className={`${styles.tab} ${activeTab === 'REVIEW' ? styles.tabActive : ''}`} onClick={() => setActiveTab('REVIEW')}>
+                            <button className={`${styles.tab} ${activeTab === 'REVIEW' ? styles.tabActive : ''}`} onClick={() => openTab('REVIEW')}>
                                 Review {reviewThreats.length > 0 && <span className={styles.tabBadge}>{reviewThreats.length}</span>}
                             </button>
                         )}
                         {!isPublic && (
-                            <button className={`${styles.tab} ${activeTab === 'ACKNOWLEDGED' ? styles.tabActive : ''}`} onClick={() => setActiveTab('ACKNOWLEDGED')}>
+                            <button className={`${styles.tab} ${activeTab === 'ACKNOWLEDGED' ? styles.tabActive : ''}`} onClick={() => openTab('ACKNOWLEDGED')}>
                                 Acknowledged {acknowledgedThreats.length > 0 && <span className={styles.tabBadge}>{acknowledgedThreats.length}</span>}
                             </button>
                         )}
                         {isPublic && (
-                            <span style={{ fontSize:'0.72rem', color:'var(--text-muted)', alignSelf:'center', marginLeft:'0.5rem' }}>
+                            <span style={{ fontSize:'0.75rem', color:'var(--text-muted)', alignSelf:'center', marginLeft:'0.5rem' }}>
                                 Read-only public view
                             </span>
                         )}
                     </div>
 
                     <div style={{ flex: 1 }} />
+
+                    {slaOnly && (
+                        <button
+                            type="button"
+                            className={styles.activeFilterChip}
+                            onClick={() => setSlaOnly(false)}
+                            title="Remove SLA breach filter"
+                        >
+                            SLA breach only <X size={12} aria-hidden="true" />
+                        </button>
+                    )}
+
+                    <div className={styles.searchBox}>
+                        <Search size={14} className={styles.searchIcon} aria-hidden="true" />
+                        <input
+                            type="search"
+                            className={styles.searchInput}
+                            placeholder="Search threats…"
+                            aria-label="Search threats"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                className={styles.searchClear}
+                                onClick={() => setSearchQuery('')}
+                                aria-label="Clear search"
+                            >
+                                <X size={13} aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
 
                     {!isAcknowledgedTab && (
                         <div className={styles.filterToolbar}>
@@ -819,25 +972,34 @@ const ThreatsView = ({ isPublic = false }) => {
 
             {/* CONTENT */}
             {isAcknowledgedTab ? (
-                acknowledgedThreats.length === 0
-                    ? <EmptyState title="No acknowledged topics" message="Topics you acknowledge will appear here as an audit trail."/>
-                    : <div className={styles.list}>{acknowledgedThreats.map(t => <AcknowledgedCard key={t.id} threat={t} safeFormatDate={safeFormatDate}/>)}</div>
+                processedAcknowledged.length === 0
+                    ? <EmptyState title="No acknowledged topics" message={searchQuery ? 'No acknowledged threats match your search.' : 'Topics you acknowledge will appear here as an audit trail.'}/>
+                    : <>
+                        <div className={styles.list}>{ackView.items.map(t => <AcknowledgedCard key={t.id} threat={t} safeFormatDate={safeFormatDate}/>)}</div>
+                        <Pager page={ackView.current} totalPages={ackView.totalPages} totalItems={processedAcknowledged.length} onPage={changePage}/>
+                    </>
             ) : isReviewTab ? (
                 processedReview.length === 0
-                    ? <EmptyState title="Nothing in review" message="Pick up a threat from the Pending tab to start reviewing it. Picked-up items are reserved for you."/>
-                    : <div className={styles.list}>{processedReview.map(t =>
-                        <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="review"
-                            onRelease={handleRelease} onEscalate={handleEscalate} onAcknowledge={setAcknowledgeTarget} handleDiscard={handleDiscard}
-                            canAssign={isAdmin} onAssign={setAssignTarget}/>
-                    )}</div>
+                    ? <EmptyState title="Nothing in review" message={searchQuery ? 'No review items match your search.' : 'Pick up a threat from the Pending tab to start reviewing it. Picked-up items are reserved for you.'}/>
+                    : <>
+                        <div className={styles.list}>{reviewView.items.map(t =>
+                            <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="review"
+                                onRelease={handleRelease} onEscalate={handleEscalate} onAcknowledge={setAcknowledgeTarget}
+                                canAssign={isAdmin} onAssign={setAssignTarget}/>
+                        )}</div>
+                        <Pager page={reviewView.current} totalPages={reviewView.totalPages} totalItems={processedReview.length} onPage={changePage}/>
+                    </>
             ) : (
                 processedThreats.length === 0
-                    ? <EmptyState title="No topics found" message="Try adjusting your filters or ingesting new data."
-                        action={<button className={styles.refreshButton} onClick={() => { setFilters({ priority:'All', days:'7', sector:'All', startDate:null, endDate:null }); setCategoryFilter('All'); }}>Reset Filters</button>}/>
-                    : <div className={styles.list}>{processedThreats.map(t =>
-                        <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="pending"
-                            onPickUp={handlePickUp} canAssign={isAdmin} onAssign={setAssignTarget}/>
-                    )}</div>
+                    ? <EmptyState title="No topics found" message="Try adjusting your search or filters."
+                        action={<button className={styles.refreshButton} onClick={() => { setFilters({ priority:'All', days:'7', sector:'All', startDate:null, endDate:null }); setCategoryFilter('All'); setSearchQuery(''); setSlaOnly(false); }}>Reset Filters</button>}/>
+                    : <>
+                        <div className={styles.list}>{pendingView.items.map(t =>
+                            <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="pending"
+                                onPickUp={handlePickUp} canAssign={isAdmin} onAssign={setAssignTarget}/>
+                        )}</div>
+                        <Pager page={pendingView.current} totalPages={pendingView.totalPages} totalItems={processedThreats.length} onPage={changePage}/>
+                    </>
             )}
 
             {showBackToTop && (

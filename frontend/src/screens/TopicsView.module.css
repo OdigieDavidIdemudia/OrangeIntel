@@ -784,3 +784,71 @@
 .categoryBadge, .cardTimestamp, .metaLabel, .metricLabel { font-size: 0.75rem; }
 .sourceChip { font-size: 0.72rem; }
 .techniqueChip { font-size: 0.75rem; }
+/* Clickable metric filters, queue search and pagination */
+button.metricCard {
+    appearance: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+    width: 100%;
+    min-height: 44px;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+button.metricCard:hover { border-color: var(--border-emphasis, #C4C2BC); transform: translateY(-1px); }
+button.metricCard .metricValue,
+button.metricCard .metricLabel { display: block; }
+.metricClickable { position: relative; }
+.metricActive { box-shadow: 0 0 0 2px var(--color-brand); border-color: var(--color-brand); }
+.metricSla.metricActive { box-shadow: 0 0 0 2px var(--stat-sla-border, var(--color-danger)); border-color: var(--stat-sla-border, var(--color-danger)); }
+
+.activeFilterChip {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px;
+    border-radius: 8px; border: 1px solid var(--color-brand); background: rgba(13, 148, 136, 0.12);
+    color: var(--color-brand); font-size: 0.8rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.activeFilterChip:hover { background: rgba(13, 148, 136, 0.2); }
+
+.searchBox { position: relative; display: flex; align-items: center; min-width: 200px; flex: 0 1 280px; }
+.searchIcon { position: absolute; left: 12px; color: var(--text-muted); pointer-events: none; }
+.searchInput {
+    width: 100%; min-height: 44px; box-sizing: border-box; padding: 8px 38px 8px 34px;
+    border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-app);
+    color: var(--text-primary); font-size: 0.86rem; outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.searchInput:focus { border-color: var(--color-brand); box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14); }
+.searchInput::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.searchClear {
+    position: absolute; right: 4px; width: 36px; height: 36px; display: inline-flex; align-items: center;
+    justify-content: center; border: none; background: transparent; color: var(--text-muted);
+    border-radius: 6px; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease;
+}
+.searchClear:hover { color: var(--text-primary); background: var(--bg-hover); }
+
+.pager {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+}
+.pagerInfo { font-size: 0.8rem; color: var(--text-muted); }
+.pagerControls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pagerButton {
+    min-height: 44px; min-width: 44px; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--border-color); background: transparent; color: var(--text-primary);
+    font-size: 0.82rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.pagerButton:hover:not(:disabled) { background: var(--bg-hover); }
+.pagerButton:disabled { opacity: 0.45; cursor: not-allowed; }
+.pagerButtonActive { background: var(--color-brand); border-color: var(--color-brand); color: #ffffff; font-weight: 700; }
+.pagerButtonActive:hover:not(:disabled) { background: var(--color-brand); }
+.pagerEllipsis { padding: 0 4px; color: var(--text-muted); }
+
+.toolbarRow { flex-wrap: wrap; row-gap: var(--space-2); }
+
+@media (max-width: 640px) {
+    .searchBox { flex: 1 1 100%; order: 5; }
+    .pager { flex-direction: column; align-items: flex-start; }
+}
