@@ -1,37 +1,96 @@
 /* ============================================
-   TEALHUNT THREAT DASHBOARD — PREMIUM REFINED
+   THREAT DASHBOARD — GLOBAL THREAT INDEX ONLY
+   The map IS the dashboard; the header is slim.
    ============================================ */
 
 .container {
-    max-width: 1240px;
-    margin: 0 auto;
-    padding: var(--space-6) var(--space-6) var(--space-7);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    height: calc(100vh - 4rem);
+    min-height: 540px;
+    max-width: none;
 }
 
-.dashboardHeader {
+/* ── Slim header ─────────────────────────────────────────── */
+
+.header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: var(--space-7);
+    gap: var(--space-4);
+    flex-wrap: wrap;
 }
 
 .titleBlock {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 2px;
 }
 
 .title {
-    font-size: 24px;
-    font-weight: 600;
+    font-size: 20px;
+    font-weight: 700;
     color: var(--text-primary);
     margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: -0.01em;
+}
+
+.title svg {
+    color: var(--color-brand);
 }
 
 .subtitle {
-    font-size: 13px;
+    font-size: 12px;
     color: var(--text-muted);
+    margin: 0;
 }
+
+.headerRight {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+/* Compact inline stat chips (folded into header so the map
+   gets the whole canvas) */
+.inlineStats {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.inlineStat {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    box-shadow: var(--shadow-sm);
+    white-space: nowrap;
+}
+
+.inlineStat b {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-primary);
+}
+
+.inlineCritical b { color: var(--color-danger); }
+.inlineHigh b { color: #f59732; }
 
 .velocityBadge {
     display: flex;
@@ -41,166 +100,56 @@
     background: var(--bg-panel);
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
     box-shadow: var(--shadow-sm);
+    white-space: nowrap;
 }
 
-.grid {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: var(--space-7);
-}
+/* ── Loading skeleton ───────────────────────────────────── */
 
-.mainGroup {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-}
-
-.sideGroup {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-}
-
-.sectionTitle {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-label);
-    margin-bottom: var(--space-4);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.card {
+.skeletonMap {
+    flex: 1;
+    min-height: 0;
     background: var(--bg-panel);
     border: 1px solid var(--border-color);
     border-radius: 12px;
-    padding: var(--space-5);
-    box-shadow: var(--shadow-sm);
 }
 
-/* Quick Links as Premium Cards */
-.quickLinks {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
+/* ── Responsive ──────────────────────────────────────────── */
 
-.linkItem {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-4);
-    background: var(--bg-panel);
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    text-decoration: none;
-    color: var(--text-primary);
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.linkItem:hover {
-    transform: translateY(-2px);
-    border-color: var(--color-brand);
-    box-shadow: var(--shadow-md);
-    background: var(--bg-hover);
-}
-
-.linkInfo {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-}
-
-.linkIcon {
-    color: var(--color-brand);
-    background: rgba(13, 148, 136, 0.1);
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-[data-theme='dark'] .linkIcon {
-    background: rgba(245, 151, 50, 0.1);
-}
-
-.linkText {
-    font-size: 14px;
-    font-weight: 600;
-}
-
-/* System Status List */
-.statusList {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
-
-.statusRow {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--border-subtle);
-}
-
-.statusRow:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-}
-
-.statusLabel {
-    font-size: 12px;
-    color: var(--text-secondary);
-}
-
-.statusValue {
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.valueSuccess { color: var(--color-success); }
-.valueNormal { color: var(--text-primary); }
-
-/* Footer */
-.footer {
-    grid-column: span 2;
-    margin-top: var(--space-7);
-    padding-top: var(--space-6);
-    border-top: 1px solid var(--border-subtle);
-}
-
-.footerContent {
-    display: flex;
-    justify-content: center;
-    gap: var(--space-6);
-}
-
-.footerItem {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--text-muted);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
-@media (max-width: 1100px) {
-    .grid {
-        grid-template-columns: 1fr;
+@media (max-width: 1024px) {
+    .container {
+        height: auto;
+        min-height: 0;
     }
-    .footer {
-        grid-column: span 1;
+
+    .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-3);
+    }
+
+    .headerRight {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 640px) {
+    .inlineStat {
+        padding: 5px 9px;
+        gap: 5px;
+        font-size: 9px;
+    }
+
+    .inlineStat b {
+        font-size: 13px;
+    }
+
+    .velocityBadge {
+        font-size: 11px;
+        padding: 5px 10px;
     }
 }

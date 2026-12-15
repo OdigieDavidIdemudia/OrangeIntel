@@ -1,0 +1,845 @@
+/* ============================================
+   GLOBAL THREAT MAP — MINIMAL / TECHNICAL
+   ============================================ */
+
+.wrapper {
+    display: grid;
+    grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: stretch;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+}
+
+/* ── Map panel ─────────────────────────────────────────────── */
+
+.mapPanel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: var(--space-4);
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.panelHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.panelTitle {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--color-brand);
+}
+
+.panelMeta {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.liveDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-success);
+    box-shadow: 0 0 6px var(--color-success);
+    animation: blink 2s ease-in-out infinite;
+}
+
+.unlocated {
+    color: var(--text-muted);
+    opacity: 0.75;
+}
+
+.mapWrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-canvas, #0d1117);
+    border: 1px solid var(--border-subtle);
+}
+
+/* ── WebGL globe ──────────────────────────────────────────────── */
+
+.globeWrap {
+    position: absolute;
+    inset: 0;
+}
+
+.globeCanvas {
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+}
+
+.globeLoading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+}
+
+.mapSvg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.graticule {
+    fill: none;
+    stroke: rgba(13, 148, 136, 0.14);
+    stroke-width: 0.4;
+}
+
+.country {
+    fill: var(--neutral-800, #242424);
+    stroke: var(--neutral-600, #565656);
+    stroke-width: 0.4;
+    transition: fill 0.2s ease;
+}
+
+.arcLayer {
+    fill: none;
+}
+
+.arc {
+    fill: none;
+    stroke-width: 1;
+    stroke-opacity: 0.5;
+    stroke-linecap: round;
+}
+
+/* starfield behind the flat projection */
+.starLayer {
+    pointer-events: none;
+}
+
+/* sonar pulse that breathes outward behind a hotspot */
+.pulseRing {
+    fill: none;
+    stroke-width: 1;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ringPulse 2.8s ease-out infinite;
+    pointer-events: none;
+}
+
+@keyframes ringPulse {
+    0%   { transform: scale(0.6); opacity: 0.5; }
+    100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* signal dot travelling origin → HQ along its arc */
+.arcDot {
+    opacity: 0.95;
+    filter: drop-shadow(0 0 3px currentColor);
+    pointer-events: none;
+}
+
+@keyframes arcTravel {
+    from { offset-distance: 0%; }
+    to   { offset-distance: 100%; }
+}
+
+/* soft radar sweep across the field */
+.scanLayer {
+    pointer-events: none;
+}
+
+.scanSweep {
+    animation: scanMove 9s linear infinite;
+}
+
+@keyframes scanMove {
+    0%   { transform: translateX(-90px); opacity: 0; }
+    6%   { opacity: 1; }
+    94%  { opacity: 1; }
+    100% { transform: translateX(1010px); opacity: 0; }
+}
+
+.hqHalo {
+    fill: none;
+    stroke: var(--color-brand);
+    stroke-width: 1;
+    opacity: 0.6;
+}
+
+.hqCore {
+    fill: var(--color-brand);
+    stroke: rgba(255, 255, 255, 0.55);
+    stroke-width: 0.8;
+}
+
+.hqLabel {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    fill: var(--text-muted);
+}
+
+.hotspot {
+    cursor: pointer;
+}
+
+.halo {
+    opacity: 0.12;
+}
+
+.core {
+    stroke: rgba(0, 0, 0, 0.4);
+    stroke-width: 0.8;
+}
+
+.selectedRing {
+    stroke-dasharray: 3 3;
+}
+
+/* tooltip */
+.tooltip {
+    position: absolute;
+    transform: translate(-50%, -118%);
+    background: #0b1514;
+    border: 1px solid rgba(13, 148, 136, 0.45);
+    border-radius: 8px;
+    padding: 8px 10px;
+    min-width: 150px;
+    max-width: 240px;
+    pointer-events: none;
+    z-index: 5;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.tooltipRegion {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.tooltipMeta {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    color: var(--color-brand);
+    margin-bottom: 4px;
+}
+
+.tooltipThreat {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* empty state */
+.emptyOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    padding: var(--space-4);
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.emptyTitle {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--text-muted);
+}
+
+.emptyText {
+    font-size: 11px;
+    color: var(--text-muted);
+    max-width: 340px;
+    line-height: 1.5;
+}
+
+.panelFooter {
+    margin-top: var(--space-3);
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    letter-spacing: 0.03em;
+}
+
+/* ── Ranked origins ────────────────────────────────────────── */
+
+.rankPanel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: var(--space-4);
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Zoomed-in state: full-bleed click target to fly back out */
+.mapHitZone {
+    fill: transparent;
+    cursor: zoom-out;
+}
+
+.zoomChip {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-primary);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    backdrop-filter: blur(4px);
+}
+
+.zoomChip:hover {
+    color: var(--color-brand);
+    border-color: var(--color-brand);
+}
+
+.kbdHint {
+    opacity: 0.55;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    margin-left: 2px;
+}
+
+/* ── Map controls (view toggle + fullscreen) ──────────────── */
+
+.mapControls {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 7;
+    display: flex;
+    gap: 6px;
+}
+
+.mapControlBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    backdrop-filter: blur(4px);
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.mapControlBtn:hover {
+    color: var(--color-brand);
+    border-color: var(--color-brand);
+}
+
+.mapControlActive {
+    color: var(--color-brand);
+    border-color: var(--color-brand);
+    background: rgba(13, 148, 136, 0.12);
+}
+
+/* go truly edge-to-edge when the map owns the whole screen */
+.mapWrap:fullscreen {
+    border-radius: 0;
+    border: none;
+}
+
+/* ── Fullscreen "top origins" panel ────────────────────────── */
+
+.fsPanel {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    left: 10px;
+    width: 290px;
+    max-width: 38%;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    background: rgba(8, 12, 18, 0.72);
+    border: 1px solid rgba(13, 148, 136, 0.25);
+    border-radius: 10px;
+    padding: 12px 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+}
+
+.fsPanelHeader {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 0 4px;
+    flex-shrink: 0;
+}
+
+.fsTitle {
+    flex: 1;
+    min-width: 0;
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--color-brand);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fsCount {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--bg-hover);
+    border-radius: 999px;
+    padding: 2px 8px;
+    flex-shrink: 0;
+}
+
+.fsBack {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-panel);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.fsBack:hover {
+    color: var(--color-brand);
+    border-color: var(--color-brand);
+}
+
+.fsPanelBody {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.rankHeader {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--text-label);
+    margin-bottom: var(--space-3);
+}
+
+.rankEmpty {
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: var(--space-4) 0;
+    text-align: center;
+}
+
+.rankList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    scrollbar-width: thin;
+}
+
+.rankRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.rankRow:hover {
+    background: var(--bg-hover);
+}
+
+.rankRowActive {
+    background: rgba(13, 148, 136, 0.12);
+    outline: 1px solid rgba(13, 148, 136, 0.35);
+}
+
+.rankNum {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    width: 18px;
+    flex-shrink: 0;
+}
+
+.rankDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 6px currentColor;
+}
+
+.rankRegion {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rankCount {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+/* ── Region drill-down (zoomed) ────────────────────────────── */
+
+.drillHeader {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.backBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-panel);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.backBtn:hover {
+    color: var(--text-primary);
+    border-color: var(--color-brand);
+}
+
+.drillRegion {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.drillCount {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--bg-hover);
+    border-radius: 999px;
+    padding: 2px 10px;
+}
+
+.drillSub {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-bottom: var(--space-3);
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    letter-spacing: 0.04em;
+}
+
+.drillLoading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding: var(--space-4) var(--space-2);
+}
+
+.drillPulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-brand);
+    animation: blink 1.2s ease-in-out infinite;
+}
+
+.drillError {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: var(--space-4);
+    border: 1px solid rgba(224, 82, 82, 0.35);
+    background: rgba(224, 82, 82, 0.06);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.retryBtn {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.retryBtn:hover {
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+}
+
+.drillEmpty {
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: var(--space-6) var(--space-2);
+    text-align: center;
+}
+
+.drillList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    scrollbar-width: thin;
+}
+
+.drillItem {
+    animation: drillIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes drillIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.drillRow {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.drillRow:hover {
+    background: var(--bg-hover);
+}
+
+.drillNum {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    width: 18px;
+    flex-shrink: 0;
+    padding-top: 2px;
+}
+
+.drillChip {
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    border: 1px solid;
+    border-radius: 4px;
+    padding: 2px 5px;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.drillBody {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.drillTitle {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.drillMeta {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+    letter-spacing: 0.03em;
+}
+
+/* ── Keyframes ─────────────────────────────────────────────── */
+
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
+/* ── Responsive ──────────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+    .wrapper {
+        grid-template-columns: 1fr;
+    }
+
+    .mapWrap {
+        flex: none;
+        height: 48vh;
+        min-height: 340px;
+    }
+
+    .rankList {
+        max-height: 280px;
+    }
+
+    .rankPanel {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 640px) {
+    .mapPanel,
+    .rankPanel {
+        padding: var(--space-3);
+    }
+
+    .hqLabel {
+        font-size: 8px;
+    }
+
+    .tooltip {
+        min-width: 120px;
+        max-width: 170px;
+        padding: 6px 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arc,
+    .halo,
+    .hqHalo,
+    .selectedRing,
+    .liveDot,
+    .pulseRing,
+    .arcDot,
+    .scanSweep {
+        animation: none;
+    }
+
+    .pulseRing,
+    .arcDot,
+    .scanSweep {
+        opacity: 0;
+    }
+}
