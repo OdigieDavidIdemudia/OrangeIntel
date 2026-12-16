@@ -384,8 +384,8 @@
 }
 
 .buildReportBtn {
-    background: var(--color-primary);
-    color: #fff;
+    background: var(--color-brand);
+    color: var(--color-brand-contrast);
     border: none;
     padding: 0.6rem 1.25rem;
     border-radius: 6px;
@@ -399,7 +399,7 @@
 }
 
 [data-theme='dark'] .buildReportBtn {
-    color: var(--page-canvas-background);
+    color: var(--color-brand-contrast);
 }
 
 .buildReportBtn:hover {

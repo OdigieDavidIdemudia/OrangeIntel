@@ -62,7 +62,7 @@
     align-items: baseline;
 }
 .brandTealThin {
-    color: #0D9488;
+    color: #c2410c;
     font-weight: 800;
 }
 .brandWhiteBold {
@@ -79,7 +79,7 @@
     margin-top: 2px;
 }
 
-.brandTeal { color: #0D9488; }
+.brandTeal { color: #c2410c; }
 
 .headerActions {
     display: flex;

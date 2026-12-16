@@ -112,7 +112,7 @@
 
 .graticule {
     fill: none;
-    stroke: rgba(13, 148, 136, 0.14);
+    stroke: rgba(194,65,12, 0.14);
     stroke-width: 0.4;
 }
 
@@ -225,7 +225,7 @@
     position: absolute;
     transform: translate(-50%, -118%);
     background: #0b1514;
-    border: 1px solid rgba(13, 148, 136, 0.45);
+    border: 1px solid rgba(194,65,12, 0.45);
     border-radius: 8px;
     padding: 8px 10px;
     min-width: 150px;
@@ -390,7 +390,7 @@
 .mapControlActive {
     color: var(--color-brand);
     border-color: var(--color-brand);
-    background: rgba(13, 148, 136, 0.12);
+    background: rgba(194,65,12, 0.12);
 }
 
 /* go truly edge-to-edge when the map owns the whole screen */
@@ -412,7 +412,7 @@
     display: flex;
     flex-direction: column;
     background: rgba(8, 12, 18, 0.72);
-    border: 1px solid rgba(13, 148, 136, 0.25);
+    border: 1px solid rgba(194,65,12, 0.25);
     border-radius: 10px;
     padding: 12px 10px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -530,8 +530,8 @@
 }
 
 .rankRowActive {
-    background: rgba(13, 148, 136, 0.12);
-    outline: 1px solid rgba(13, 148, 136, 0.35);
+    background: rgba(194,65,12, 0.12);
+    outline: 1px solid rgba(194,65,12, 0.35);
 }
 
 .rankNum {

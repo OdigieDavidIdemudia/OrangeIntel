@@ -24,7 +24,7 @@ const severityColor = (sev) => {
     if (sev >= 9) return '#e05252';
     if (sev >= 7) return '#f59732';
     if (sev >= 4) return '#e3b23c';
-    return '#14b8a6';
+    return '#f97316';
 };
 
 const severityLabel = (sev) => {
@@ -167,7 +167,7 @@ const GlobalThreatMap = ({ globalIndex, lastUpdatedAt, onRefresh }) => {
                 y: Math.random() * HEIGHT,
                 r: 0.5 + Math.random() * 0.9,
                 o: 0.12 + Math.random() * 0.38,
-                c: Math.random() > 0.75 ? '#5eead4' : '#94a3b8'
+                c: Math.random() > 0.75 ? '#fdba74' : '#94a3b8'
             });
         }
         return arr;
@@ -581,9 +581,9 @@ const GlobalThreatMap = ({ globalIndex, lastUpdatedAt, onRefresh }) => {
             {!isZoomed && (
                 <defs>
                     <linearGradient id="scanGrad" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stopColor="rgba(94, 234, 212, 0)" />
-                        <stop offset="50%" stopColor="rgba(94, 234, 212, 0.09)" />
-                        <stop offset="100%" stopColor="rgba(94, 234, 212, 0)" />
+                        <stop offset="0%" stopColor="rgba(253,186,116, 0)" />
+                        <stop offset="50%" stopColor="rgba(253,186,116, 0.09)" />
+                        <stop offset="100%" stopColor="rgba(253,186,116, 0)" />
                     </linearGradient>
                 </defs>
             )}

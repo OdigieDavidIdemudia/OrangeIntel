@@ -277,7 +277,7 @@
 
 .sortOptionActive {
     color: var(--color-brand);
-    background: rgba(13, 148, 136, 0.05);
+    background: rgba(194,65,12, 0.05);
 }
 
 /* Filter Button */
@@ -558,7 +558,7 @@
 
 .primaryAction:hover {
     background: var(--color-brand-hover);
-    box-shadow: 0 2px 4px rgba(13, 148, 136, 0.2);
+    box-shadow: 0 2px 4px rgba(194,65,12, 0.2);
 }
 
 .secondaryAction {
@@ -804,11 +804,11 @@ button.metricCard .metricLabel { display: block; }
 
 .activeFilterChip {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px;
-    border-radius: 8px; border: 1px solid var(--color-brand); background: rgba(13, 148, 136, 0.12);
+    border-radius: 8px; border: 1px solid var(--color-brand); background: rgba(194,65,12, 0.12);
     color: var(--color-brand); font-size: 0.8rem; font-weight: 600; white-space: nowrap; cursor: pointer;
     transition: background-color 0.15s ease;
 }
-.activeFilterChip:hover { background: rgba(13, 148, 136, 0.2); }
+.activeFilterChip:hover { background: rgba(194,65,12, 0.2); }
 
 .searchBox { position: relative; display: flex; align-items: center; min-width: 200px; flex: 0 1 280px; }
 .searchIcon { position: absolute; left: 12px; color: var(--text-muted); pointer-events: none; }
@@ -818,7 +818,7 @@ button.metricCard .metricLabel { display: block; }
     color: var(--text-primary); font-size: 0.86rem; outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.searchInput:focus { border-color: var(--color-brand); box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14); }
+.searchInput:focus { border-color: var(--color-brand); box-shadow: 0 0 0 3px rgba(194,65,12, 0.14); }
 .searchInput::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .searchClear {
     position: absolute; right: 4px; width: 36px; height: 36px; display: inline-flex; align-items: center;
@@ -852,3 +852,8 @@ button.metricCard .metricLabel { display: block; }
     .searchBox { flex: 1 1 100%; order: 5; }
     .pager { flex-direction: column; align-items: flex-start; }
 }
+/* Card meta readability: never let timestamps / source / picked-up lines sit on the card background */
+.cardTimestamp { color: var(--text-secondary); }
+.linkAction { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; }
+.linkAction:hover { color: var(--text-primary); }
+.metaLabel { color: var(--text-secondary); }

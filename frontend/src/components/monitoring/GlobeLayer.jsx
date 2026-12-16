@@ -15,7 +15,7 @@ const severityColor = (sev) => {
     if (sev >= 9) return '#e05252';
     if (sev >= 7) return '#f59732';
     if (sev >= 4) return '#e3b23c';
-    return '#14b8a6';
+    return '#f97316';
 };
 
 const latLonToVec3 = (lat, lon, r) => {
@@ -68,7 +68,7 @@ const buildWorldTexture = (hd = false) => {
     ctx.fillRect(0, H * 0.82, W, H * 0.18);
 
     // graticule — fine 10° web for the open ocean, heavier 30° lines on top
-    ctx.strokeStyle = 'rgba(13, 148, 136, 0.09)';
+    ctx.strokeStyle = 'rgba(194,65,12, 0.09)';
     ctx.lineWidth = hd ? 0.9 : 0.7;
     ctx.beginPath();
     for (let lon = -180; lon <= 180; lon += 10) {
@@ -83,7 +83,7 @@ const buildWorldTexture = (hd = false) => {
     }
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(13, 148, 136, 0.28)';
+    ctx.strokeStyle = 'rgba(194,65,12, 0.28)';
     ctx.lineWidth = hd ? 1.5 : 1;
     ctx.beginPath();
     for (let lon = -180; lon <= 180; lon += 30) {
@@ -338,7 +338,7 @@ const GlobeLayer = ({ hotspots, hq, drill, onDrill, onTooltip, onUnsupported, ro
                 transparent: true,
                 depthWrite: false,
                 blending: THREE.AdditiveBlending,
-                uniforms: { c: { value: new THREE.Color(0x0d9488) } },
+                uniforms: { c: { value: new THREE.Color(0xc2410c) } },
                 vertexShader: `
                     varying vec3 vNormal;
                     void main() {
@@ -398,11 +398,11 @@ const GlobeLayer = ({ hotspots, hq, drill, onDrill, onTooltip, onUnsupported, ro
         const hqPos = latLonToVec3(hq.lat, hq.lon, MARKER_R);
         const hqCore = new THREE.Mesh(
             new THREE.SphereGeometry(0.034, 20, 20),
-            new THREE.MeshBasicMaterial({ color: 0x0d9488 })
+            new THREE.MeshBasicMaterial({ color: 0xc2410c })
         );
         const hqHalo = new THREE.Mesh(
             new THREE.SphereGeometry(0.072, 20, 20),
-            new THREE.MeshBasicMaterial({ color: 0x0d9488, transparent: true, opacity: 0.18 })
+            new THREE.MeshBasicMaterial({ color: 0xc2410c, transparent: true, opacity: 0.18 })
         );
         hqCore.position.copy(hqPos);
         hqHalo.position.copy(hqPos);
@@ -414,7 +414,7 @@ const GlobeLayer = ({ hotspots, hq, drill, onDrill, onTooltip, onUnsupported, ro
         // billboard selection ring
         const ringGeom = new THREE.RingGeometry(0.085, 0.122, 48);
         const ringMat = new THREE.MeshBasicMaterial({
-            color: 0x5eead4,
+            color: 0xfdba74,
             transparent: true,
             opacity: 0.95,
             side: THREE.DoubleSide,
@@ -495,7 +495,7 @@ const GlobeLayer = ({ hotspots, hq, drill, onDrill, onTooltip, onUnsupported, ro
                 scene.add(line);
                 const dot = new THREE.Mesh(
                     dotGeom,
-                    new THREE.MeshBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.95 })
+                    new THREE.MeshBasicMaterial({ color: 0xfed7aa, transparent: true, opacity: 0.95 })
                 );
                 scene.add(dot);
                 arcs.push({ pts, line, dot, speed: 0.8 + (i % 4) * 0.18, offset: i / 6 });

@@ -33,7 +33,7 @@
 }
 
 .brandTeal {
-    color: #0D9488;
+    color: #c2410c;
     /* Brand Teal */
 }
 
@@ -70,7 +70,7 @@
 }
 
 .active {
-    background-color: rgba(13, 148, 136, 0.1);
+    background-color: rgba(194,65,12, 0.1);
     /* Brand color transparent */
     color: var(--color-brand);
     border-right: 3px solid var(--color-brand);

@@ -9,7 +9,7 @@
 
 export const SOURCE_THEMES = {
     'alienvault otx': '#10B981', 'the hacker news': '#EF4444', 'cisa kev': '#3B82F6',
-    'bleepingcomputer': '#0284C7', 'techpoint africa': '#0D9488', 'it news africa': '#E11D48',
+    'bleepingcomputer': '#0284C7', 'techpoint africa': '#c2410c', 'it news africa': '#E11D48',
     'cert nigeria': '#16A34A', 'ngcert': '#16A34A',
 };
 

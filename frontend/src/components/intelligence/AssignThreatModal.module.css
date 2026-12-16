@@ -116,7 +116,7 @@
 
 .search:focus {
     border-color: var(--color-brand);
-    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    box-shadow: 0 0 0 3px rgba(194,65,12, 0.14);
 }
 
 .list {
@@ -151,8 +151,8 @@
 .userRow:hover { background: var(--bg-hover); }
 
 .userRowActive {
-    background: rgba(13, 148, 136, 0.1);
-    border-color: rgba(13, 148, 136, 0.45);
+    background: rgba(194,65,12, 0.1);
+    border-color: rgba(194,65,12, 0.45);
 }
 
 .avatar {
@@ -166,8 +166,8 @@
     font-size: 0.75rem;
     font-weight: 700;
     color: var(--color-brand);
-    background: rgba(13, 148, 136, 0.14);
-    border: 1px solid rgba(13, 148, 136, 0.3);
+    background: rgba(194,65,12, 0.14);
+    border: 1px solid rgba(194,65,12, 0.3);
 }
 
 .userText { display: flex; flex-direction: column; flex: 1; min-width: 150px; }

@@ -39,8 +39,8 @@
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--color-brand);
-    background-color: rgba(13, 148, 136, 0.1);
-    border: 1px solid rgba(13, 148, 136, 0.25);
+    background-color: rgba(194,65,12, 0.1);
+    border: 1px solid rgba(194,65,12, 0.25);
     padding: 0.25rem 0.6rem;
     border-radius: 9999px;
 }

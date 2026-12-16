@@ -14,14 +14,14 @@ import styles from './TopicsView.module.css';
 
 const SOURCE_THEMES = {
     'alienvault otx': '#10B981', 'the hacker news': '#EF4444', 'cisa kev': '#3B82F6',
-    'bleepingcomputer': '#0284C7', 'techpoint africa': '#0D9488', 'it news africa': '#E11D48',
+    'bleepingcomputer': '#0284C7', 'techpoint africa': '#c2410c', 'it news africa': '#E11D48',
     'cert nigeria': '#16A34A', 'ngcert': '#16A34A',
 };
 
 const CATEGORY_COLORS = {
     'Browsers': '#6366F1', 'Network Infrastructure': '#0EA5E9', 'Operating Systems': '#8B5CF6',
     'Identity & Authentication': '#F59E0B', 'Email & Phishing': '#EF4444', 'Cloud Services': '#06B6D4',
-    'Endpoints': '#84CC16', 'Web Applications': '#0D9488', 'Mobile': '#EC4899',
+    'Endpoints': '#84CC16', 'Web Applications': '#c2410c', 'Mobile': '#EC4899',
     'Financial Systems': '#10B981', 'Vulnerability/CVE': '#DC2626', 'Malware': '#B91C1C',
     'Threat Actor Activity': '#7C3AED', 'Uncategorized': '#6B7280',
 };
@@ -244,7 +244,7 @@ const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, o
                 </div>
 
                 {mode === 'review' && !isPublic && (
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '6px' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
                         Picked up by you · {safeFormatDate(threat.assignedAt)}
                     </div>
                 )}
