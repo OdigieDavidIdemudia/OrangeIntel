@@ -22,6 +22,21 @@ import toast from 'react-hot-toast';
 import Select from '../components/common/Select';
 import Modal from '../components/common/Modal';
 
+const apiErrorMessage = (error, fallback) => {
+    const data = error?.response?.data;
+    if (typeof data === 'string' && data.trim()) return data;
+    if (data?.message) return data.message;
+    if (data?.title) return data.title;
+    if (Array.isArray(data) && data.length > 0) {
+        return data.map(e => e.description || e.message || e.code || String(e)).filter(Boolean).join(' ');
+    }
+    if (data?.errors) {
+        const first = Object.values(data.errors).flat().find(Boolean);
+        if (first) return first;
+    }
+    return error?.message || fallback;
+};
+
 const SettingsScreen = () => {
     const { user } = useAuth();
     const [activeTab, setActiveTab] = useState('personal');
@@ -1108,6 +1123,7 @@ const SecuritySettings = ({ currentUser }) => {
     const [selectedUser, setSelectedUser] = useState(null);
     const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
     const [newPassword, setNewPassword] = useState('');
+    const [resettingPassword, setResettingPassword] = useState(false);
     
     // Create User State
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -1165,10 +1181,12 @@ const SecuritySettings = ({ currentUser }) => {
     const handleDeleteUser = async (id) => {
         if (!window.confirm("Are you sure you want to delete this user? This action is irreversible.")) return;
         try {
-            await axios.delete(`/api/admin/users/${id}`);
-            toast.success("User deleted");
+            const res = await axios.delete(`/api/admin/users/${id}`);
+            toast.success(res.data?.message || "User deleted");
             fetchUsers();
-        } catch { toast.error("Failed to delete user"); }
+        } catch (error) {
+            toast.error(apiErrorMessage(error, "Failed to delete user"));
+        }
     };
 
     const handleResetMfa = async (id) => {
@@ -1181,12 +1199,24 @@ const SecuritySettings = ({ currentUser }) => {
     };
 
     const handleResetPassword = async () => {
+        if (!selectedUser) return;
+        if (!newPassword.trim()) {
+            toast.error("Enter a new password first.");
+            return;
+        }
+        setResettingPassword(true);
         try {
-            await axios.post(`/api/admin/users/${selectedUser.id}/password/reset`, { newPassword });
-            toast.success("Password reset successfully");
+            const res = await axios.post(`/api/admin/users/${selectedUser.id}/password/reset`, { newPassword });
+            toast.success(res.data?.message || "Password reset successfully", { duration: 5000 });
             setIsPasswordModalOpen(false);
             setNewPassword('');
-        } catch { toast.error("Failed to reset password"); }
+            setSelectedUser(null);
+            fetchUsers();
+        } catch (error) {
+            toast.error(apiErrorMessage(error, "Failed to reset password"), { duration: 6000 });
+        } finally {
+            setResettingPassword(false);
+        }
     };
 
     if (loading) return <SkeletonLoader />;
@@ -1261,7 +1291,9 @@ const SecuritySettings = ({ currentUser }) => {
                                             <button 
                                                 className={styles.actionBtnDanger} 
                                                 onClick={() => handleDeleteUser(u.id)}
-                                                title="Delete User"
+                                                disabled={currentUser?.email && u.email === currentUser.email}
+                                                title={currentUser?.email && u.email === currentUser.email ? 'You cannot delete your own account' : 'Delete User'}
+                                                style={currentUser?.email && u.email === currentUser.email ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
                                             >
                                                 <User size={14} />
                                             </button>
@@ -1324,10 +1356,10 @@ const SecuritySettings = ({ currentUser }) => {
             {/* Reset Password Modal */}
             <Modal 
                 isOpen={isPasswordModalOpen} 
-                onClose={() => setIsPasswordModalOpen(false)} 
-                title={`Reset Password for ${selectedUser?.fullName || selectedUser?.email}`}
+                onClose={() => { if (!resettingPassword) { setIsPasswordModalOpen(false); setNewPassword(''); } }}
+                title={`Reset Password for ${selectedUser?.fullName || selectedUser?.email || 'user'}`}
             >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '1rem' }}>
                     <div className={styles.formGroup}>
                         <label>New Password</label>
                         <input 
@@ -1336,10 +1368,15 @@ const SecuritySettings = ({ currentUser }) => {
                             value={newPassword}
                             onChange={e => setNewPassword(e.target.value)}
                             placeholder="Enter new password"
+                            autoComplete="new-password"
+                            disabled={resettingPassword}
                         />
+                        <span className={styles.hint}>
+                            At least 6 characters with upper and lower case, a number and a symbol. The user must set a new password at next sign-in.
+                        </span>
                     </div>
-                    <button className={styles.btnPrimary} onClick={handleResetPassword}>
-                        Reset User Password
+                    <button className={styles.btnPrimary} onClick={handleResetPassword} disabled={resettingPassword}>
+                        {resettingPassword ? 'Resetting…' : 'Reset User Password'}
                     </button>
                 </div>
             </Modal>

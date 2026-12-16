@@ -140,8 +140,22 @@ const AdminDashboard = () => {
                                         <div style={{ display: 'flex', gap: '8px' }}>
                                             <button 
                                                 className={styles.actionBtn} 
-                                                title="Force Password Reset"
-                                                onClick={() => toast.success("Password reset initiated")}
+                                                title="Reset Password"
+                                                onClick={async () => {
+                                                    const pwd = window.prompt(`Enter a new password for ${u.userName || u.email}:`);
+                                                    if (pwd === null) return;
+                                                    if (!pwd.trim()) { toast.error('Enter a new password first.'); return; }
+                                                    try {
+                                                        const res = await axios.post(`/api/admin/users/${u.id}/password/reset`, { newPassword: pwd });
+                                                        toast.success(res.data?.message || 'Password reset successfully', { duration: 5000 });
+                                                    } catch (error) {
+                                                        const data = error.response?.data;
+                                                        const msg = data?.message
+                                                            || (Array.isArray(data) ? data.map(e => e.description).filter(Boolean).join(' ') : null)
+                                                            || 'Failed to reset password';
+                                                        toast.error(msg, { duration: 6000 });
+                                                    }
+                                                }}
                                             >
                                                 <Lock size={14} />
                                             </button>
@@ -166,12 +180,18 @@ const AdminDashboard = () => {
                                             </button>
                                             <button 
                                                 className={styles.actionBtn} 
-                                                style={{ color: '#EF4444' }}
-                                                title="Delete User"
+                                                style={{ color: '#EF4444', opacity: currentUser?.email && u.email === currentUser.email ? 0.4 : 1, cursor: currentUser?.email && u.email === currentUser.email ? 'not-allowed' : 'pointer' }}
+                                                title={currentUser?.email && u.email === currentUser.email ? 'You cannot delete your own account' : 'Delete User'}
+                                                disabled={currentUser?.email && u.email === currentUser.email}
                                                 onClick={async () => {
                                                     if (window.confirm(`Delete user ${u.userName || u.email}?`)) {
-                                                        const res = await axios.delete(`/api/admin/users/${u.id}`);
-                                                        if (res.status === 200) { toast.success("User Deleted"); fetchData(); }
+                                                        try {
+                                                            const res = await axios.delete(`/api/admin/users/${u.id}`);
+                                                            toast.success(res.data?.message || "User deleted");
+                                                            fetchData();
+                                                        } catch (error) {
+                                                            toast.error(error.response?.data?.message || 'Failed to delete user', { duration: 6000 });
+                                                        }
                                                     }
                                                 }}
                                             >
