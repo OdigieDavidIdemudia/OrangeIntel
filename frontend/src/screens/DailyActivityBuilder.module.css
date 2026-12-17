@@ -254,3 +254,26 @@
 @media (prefers-reduced-motion: reduce) {
     .spin { animation: none; }
 }
+
+/* Actions Taken editable table */
+.actionsTable th:nth-child(1), .actionsTable td:nth-child(1) { width: 40px; text-align: center; }
+.actionsTable th:nth-child(2), .actionsTable td:nth-child(2) { width: 36%; }
+.actionsTable th:nth-child(3), .actionsTable td:nth-child(3) { width: 20%; }
+.actionsTable tr td:first-child { width: 40px; }
+.cellInput {
+    width: 100%;
+    min-width: 90px;
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 6px 8px;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #1f1f1f;
+    font-family: inherit;
+    font-size: 0.82rem;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cellInput:focus { border-color: #C2410C; box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.18); }
+.cellInput::placeholder { color: #8a8a8a; }

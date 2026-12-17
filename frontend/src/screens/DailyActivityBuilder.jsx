@@ -33,7 +33,9 @@ const DailyActivityBuilder = ({ onSaved }) => {
     const [previewLoading, setPreviewLoading] = useState(false);
     const [downloading, setDownloading] = useState(false);
     const [defaultsLoaded, setDefaultsLoaded] = useState(false);
+    const [actions, setActions] = useState([]); // editable Actions Taken rows
     const previewSeq = useRef(0);
+    const actionsKeyRef = useRef('');
 
     useEffect(() => {
         let alive = true;
@@ -84,7 +86,23 @@ const DailyActivityBuilder = ({ onSaved }) => {
         setPreviewLoading(true);
         try {
             const res = await axios.get('/api/reports/daily-activity', { params: payload });
-            if (seq === previewSeq.current) setPreview(res.data);
+            if (seq === previewSeq.current) {
+                const data = res.data;
+                setPreview(data);
+                // Re-sync the editable Actions Taken rows only when the reviewed set changes,
+                // so the analyst's edits survive preview refreshes.
+                const incoming = Array.isArray(data?.actionsTaken) ? data.actionsTaken : [];
+                const key = incoming.map(a => a.threatId).join(',');
+                if (key !== actionsKeyRef.current) {
+                    actionsKeyRef.current = key;
+                    setActions(incoming.map(a => ({
+                        ThreatId: a.threatId,
+                        Advisory: a.advisory,
+                        IdentifiedIocs: a.identifiedIocs || '',
+                        ActionsTaken: a.actionsTaken || '',
+                    })));
+                }
+            }
         } catch (e) {
             if (!silent) toast.error(e.response?.data?.message || 'Could not build the report preview.');
         } finally {
@@ -100,12 +118,23 @@ const DailyActivityBuilder = ({ onSaved }) => {
     }, [defaultsLoaded, loadPreview]);
 
     const set = (key) => (e) => setForm(prev => ({ ...prev, [key]: e.target.value }));
+    const setActionField = (threatId, field) => (e) => {
+        const value = e.target.value;
+        setActions(prev => prev.map(a => (a.ThreatId === threatId ? { ...a, [field]: value } : a)));
+    };
 
     const handleDownload = async () => {
         setDownloading(true);
         const tid = toast.loading('Generating DOCX…');
         try {
-            const res = await axios.post('/api/reports/daily-activity', payload, { responseType: 'blob' });
+            const res = await axios.post('/api/reports/daily-activity', {
+                ...payload,
+                Actions: actions.map(a => ({
+                    ThreatId: a.ThreatId,
+                    IdentifiedIocs: a.IdentifiedIocs,
+                    ActionsTaken: a.ActionsTaken,
+                })),
+            }, { responseType: 'blob' });
             const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
             const a = document.createElement('a');
             a.href = url;
@@ -230,7 +259,6 @@ const DailyActivityBuilder = ({ onSaved }) => {
                                     ['Not Applicable', preview.notApplicable],
                                     ['Pending Closure', preview.pendingClosure],
                                     ['Closed Out', preview.closedOut],
-                                    ['Acknowledged', preview.acknowledged],
                                     ['Open backlog at end of shift', preview.openBacklogEnd],
                                 ].map(([label, value]) => (
                                     <tr key={label}>
@@ -241,7 +269,7 @@ const DailyActivityBuilder = ({ onSaved }) => {
                             </tbody>
                         </table>
 
-                        <h5 className={styles.docHeading}>Work Log – Threat Reviewed</h5>
+                        <h5 className={styles.docHeading}>Work Log – Threats Reviewed</h5>
                         {(preview.workLog || []).length === 0 ? (
                             <p className={styles.previewEmpty}>No threats were reviewed during this shift.</p>
                         ) : (
@@ -262,6 +290,52 @@ const DailyActivityBuilder = ({ onSaved }) => {
                                                 <td>{row.advisory}</td>
                                                 <td>{row.status}</td>
                                                 <td>{row.category}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+
+                        <h5 className={styles.docHeading}>Actions Taken</h5>
+                        {actions.length === 0 ? (
+                            <p className={styles.previewEmpty}>No actions were recorded during this shift.</p>
+                        ) : (
+                            <div className={styles.tableScroll}>
+                                <table className={`${styles.docTable} ${styles.actionsTable}`}>
+                                    <thead>
+                                        <tr>
+                                            <th>S/N</th>
+                                            <th>Advisory</th>
+                                            <th>Identified IOCs</th>
+                                            <th>Actions Taken</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {actions.map((row, idx) => (
+                                            <tr key={row.ThreatId}>
+                                                <td>{idx + 1}</td>
+                                                <td>{row.Advisory}</td>
+                                                <td>
+                                                    <input
+                                                        type="text"
+                                                        className={styles.cellInput}
+                                                        aria-label={`Identified IOCs for ${row.Advisory}`}
+                                                        value={row.IdentifiedIocs}
+                                                        onChange={setActionField(row.ThreatId, 'IdentifiedIocs')}
+                                                        placeholder="N/A"
+                                                    />
+                                                </td>
+                                                <td>
+                                                    <input
+                                                        type="text"
+                                                        className={styles.cellInput}
+                                                        aria-label={`Actions taken for ${row.Advisory}`}
+                                                        value={row.ActionsTaken}
+                                                        onChange={setActionField(row.ThreatId, 'ActionsTaken')}
+                                                        placeholder="N/A"
+                                                    />
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>
