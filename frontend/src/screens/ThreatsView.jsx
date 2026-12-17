@@ -9,6 +9,7 @@ import IntelligenceFilterBar from '../components/intelligence/IntelligenceFilter
 import ThreatDetailsModal from '../components/intelligence/ThreatDetailsModal';
 import ThreatReviewModal from '../components/intelligence/ThreatReviewModal';
 import AssignThreatModal from '../components/intelligence/AssignThreatModal';
+import ReviewActionModal from '../components/intelligence/ReviewActionModal';
 import Select from '../components/common/Select';
 import styles from './TopicsView.module.css';
 
@@ -150,7 +151,7 @@ const AcknowledgeModal = ({ threat, onConfirm, onClose }) => {
 };
 
 // ─── Threat Card ─────────────────────────────────────────────
-const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, onAcknowledge, isPublic, onOpen, mode = 'pending', canAssign = false, onAssign }) => {
+const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, onClose, onPendingClosure, onBackToReview, onAcknowledge, isPublic, onOpen, mode = 'pending', canAssign = false, onAssign }) => {
     const score = Math.round(threat.confidence);
     const category = threat.category && threat.category !== 'Uncategorized' ? threat.category : 'Needs Classification';
     const sla = isSlaBreached(threat.ingestedAt);
@@ -244,8 +245,17 @@ const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, o
                 </div>
 
                 {mode === 'review' && !isPublic && (
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
-                        Picked up by you · {safeFormatDate(threat.assignedAt)}
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
+                        Assigned to {threat.assignedToName || 'Analyst'} · {safeFormatDate(threat.assignedAt)}
+                    </div>
+                )}
+                {mode === 'ongoing' && !isPublic && (
+                    <div className={styles.ongoingInfo}>
+                        <span className={styles.ongoingBadge}>Pending closure</span>
+                        <span className={styles.ongoingNote}>{threat.pendingClosureNote || 'Awaiting closure'}</span>
+                        <span className={styles.ongoingMeta}>
+                            {threat.assignedToName || threat.pendingClosureBy || 'Analyst'} · {safeFormatDate(threat.pendingClosureAt)}
+                        </span>
                     </div>
                 )}
 
@@ -256,6 +266,15 @@ const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, o
                     {!isPublic && mode === 'review' && (
                         <>
                             <button className={styles.reviewTertiary} onClick={() => onRelease(threat.id)}>Back to queue</button>
+                            {canAssign && (
+                                <button className={styles.reviewTertiary} onClick={() => onAssign(threat)}>Assign to</button>
+                            )}
+                            <button className={styles.reviewTertiary} onClick={() => onPendingClosure(threat)} title="Reviewed / handed off — awaiting others">Ongoing</button>
+                        </>
+                    )}
+                    {!isPublic && mode === 'ongoing' && (
+                        <>
+                            <button className={styles.reviewTertiary} onClick={() => onBackToReview(threat.id)}>Back to review</button>
                             {canAssign && (
                                 <button className={styles.reviewTertiary} onClick={() => onAssign(threat)}>Assign to</button>
                             )}
@@ -282,7 +301,14 @@ const ThreatCard = ({ threat, safeFormatDate, onPickUp, onRelease, onEscalate, o
                         <>
                             <span style={{ flex: 1 }} />
                             <button className={styles.reviewSecondary} onClick={() => onAcknowledge(threat)}>Acknowledge</button>
-                            <button className={styles.reviewPrimary} onClick={() => onEscalate(threat.id)}>Escalate</button>
+                            <button className={styles.reviewPrimary} onClick={() => onClose(threat)}>Close</button>
+                            <button className={styles.reviewSecondary} onClick={() => onEscalate(threat)}>Escalate</button>
+                        </>
+                    ) : mode === 'ongoing' ? (
+                        <>
+                            <span style={{ flex: 1 }} />
+                            <button className={styles.reviewSecondary} onClick={() => onAcknowledge(threat)}>Acknowledge</button>
+                            <button className={styles.reviewPrimary} onClick={() => onClose(threat)}>Close</button>
                         </>
                     ) : (
                         <>
@@ -334,23 +360,63 @@ const AcknowledgedCard = ({ threat, safeFormatDate }) => {
     );
 };
 
+// ─── Closed Card ──────────────────────────────────────────────
+const ClosedCard = ({ threat, safeFormatDate }) => {
+    const score = Math.round(threat.confidence || 0);
+    const category = threat.category && threat.category !== 'Uncategorized' ? threat.category : 'Needs Classification';
+    const isNA = /^not applicable$/i.test((threat.closeReason || '').trim());
+    let sourceLink = null;
+    try { const meta = JSON.parse(threat.metadataJson || '{}'); sourceLink = meta.Link || meta.link || meta.url || meta.Url; } catch {}
+
+    return (
+        <div className={`${styles.card} ${isNA ? styles.severityLow : styles.severityHigh}`} style={{ cursor: 'default' }}>
+            <div className={styles.cardMain}>
+                <div className={styles.cardHeader}>
+                    <div className={styles.cardHeaderLeft}>
+                        <span className={isNA ? styles.closedBadgeNA : styles.closedBadge}>{isNA ? 'Not Applicable' : 'Closed Out'}</span>
+                        <span className={styles.categoryBadge}>{category}</span>
+                        <span className={styles.confidenceBadge}>{getConfidenceLabel(score)}</span>
+                        <span className={styles.cardTimestamp}><Clock size={11}/> {safeFormatDate(threat.closedAt)}</span>
+                    </div>
+                    {threat.closeReason && !isNA && <span className={styles.closeReasonChip}>{threat.closeReason}</span>}
+                </div>
+                <h3 className={styles.cardTitle}>{threat.title}</h3>
+                {threat.closeNote && <p className={styles.closeNote}>{threat.closeNote}</p>}
+                <div className={styles.closedMeta}>
+                    Closed by <strong>{threat.closedBy || 'Analyst'}</strong> · {safeFormatDate(threat.closedAt)}
+                    {sourceLink && <> · <a href={sourceLink} target="_blank" rel="noopener noreferrer" className={styles.linkAction}>Read Source</a></>}
+                </div>
+            </div>
+        </div>
+    );
+};
+
 // ─── Main View ────────────────────────────────────────────────
 const ThreatsView = ({ isPublic = false }) => {
     const [threats, setThreats] = useState([]);
     const [acknowledgedThreats, setAcknowledgedThreats] = useState([]);
     const [reviewThreats, setReviewThreats] = useState([]);
+    const [ongoingThreats, setOngoingThreats] = useState([]);
+    const [closedThreats, setClosedThreats] = useState([]);
     const { user: currentUser } = useAuth();
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [lastUpdated, setLastUpdated] = useState(new Date());
     const [error, setError] = useState(null);
     const [sortOrder, setSortOrder] = useState('newest');
-    const [activeTab, setActiveTab] = useState('PENDING');
+    const [activeTab, setActiveTab] = useState('PENDING'); // PENDING | ACTIONING
+    const [actioningTab, setActioningTab] = useState('REVIEW'); // REVIEW | ONGOING | CLOSED | ACKNOWLEDGED
+    const [mineOnly, setMineOnly] = useState(true);
+    const [analystFilter, setAnalystFilter] = useState('All');
+    const [dateFilter, setDateFilter] = useState('All');
     const [categoryFilter, setCategoryFilter] = useState('All');
     const [acknowledgeTarget, setAcknowledgeTarget] = useState(null);
     const [detailsTarget, setDetailsTarget] = useState(null);
     const [assignTarget, setAssignTarget] = useState(null);
     const [assigning, setAssigning] = useState(false);
+    const [closeTarget, setCloseTarget] = useState(null);
+    const [statusTarget, setStatusTarget] = useState(null); // { threat, kind: 'ongoing' | 'escalate' }
+    const [actionBusy, setActionBusy] = useState(false);
     const isAdmin = currentUser?.roles?.some(r => /^(admin|super_admin)$/i.test(r));
     const [showBackToTop, setShowBackToTop] = useState(false);
     const [filters, setFilters] = useState({ priority: 'All', days: '7', sector: 'All', startDate: null, endDate: null });
@@ -405,23 +471,28 @@ const ThreatsView = ({ isPublic = false }) => {
         finally { setLoading(false); setRefreshing(false); }
     }, [filters.days, filters.endDate, filters.priority, filters.sector, filters.startDate, isPublic]);
 
-    const fetchAcknowledged = useCallback(async () => {
-        if (isPublic) return; // audit trail is analyst-only
-        try { const res = await axios.get('/api/threats/acknowledged'); setAcknowledgedThreats(Array.isArray(res.data) ? res.data : []); } catch {}
-    }, [isPublic]);
-
-    const fetchReview = useCallback(async () => {
-        if (isPublic) return; // personal worklist is analyst-only
-        try { const res = await axios.get('/api/threats/mine'); setReviewThreats(Array.isArray(res.data) ? res.data : []); } catch {}
+    const fetchActioning = useCallback(async () => {
+        if (isPublic) return; // actioning queues are analyst-only
+        const [reviews, ongoing, closed, acknowledged] = await Promise.allSettled([
+            axios.get('/api/threats/reviews'),
+            axios.get('/api/threats/ongoing'),
+            axios.get('/api/threats/closed'),
+            axios.get('/api/threats/acknowledged'),
+        ]);
+        const pick = (settled) => (settled.status === 'fulfilled' && Array.isArray(settled.value.data) ? settled.value.data : null);
+        const r = pick(reviews); if (r) setReviewThreats(r);
+        const o = pick(ongoing); if (o) setOngoingThreats(o);
+        const c = pick(closed); if (c) setClosedThreats(c);
+        const a = pick(acknowledged); if (a) setAcknowledgedThreats(a);
     }, [isPublic]);
 
     const refreshAll = useCallback(() => {
         fetchThreats();
-        fetchAcknowledged();
-        fetchReview();
-    }, [fetchThreats, fetchAcknowledged, fetchReview]);
+        fetchActioning();
+    }, [fetchThreats, fetchActioning]);
 
-    useEffect(() => { fetchThreats(); fetchAcknowledged(); fetchReview(); }, [fetchThreats, fetchAcknowledged, fetchReview]);
+    useEffect(() => { fetchThreats(); fetchActioning(); }, [fetchThreats, fetchActioning]);
+    useEffect(() => { setMineOnly(!isAdmin); }, [isAdmin]);
     useEffect(() => {
         const h = () => setShowBackToTop(window.scrollY > 300);
         window.addEventListener('scroll', h);
@@ -430,7 +501,7 @@ const ThreatsView = ({ isPublic = false }) => {
 
     // Any change of view or filter starts back at page 1.
     useEffect(() => { setPage(1); },
-        [activeTab, searchQuery, categoryFilter, sortOrder, slaOnly, filters.days, filters.priority, filters.sector]);
+        [activeTab, actioningTab, mineOnly, analystFilter, dateFilter, searchQuery, categoryFilter, sortOrder, slaOnly, filters.days, filters.priority, filters.sector]);
 
     const changePage = (next) => {
         setPage(next);
@@ -439,6 +510,11 @@ const ThreatsView = ({ isPublic = false }) => {
     const openTab = (tab, { sla = false } = {}) => {
         setActiveTab(tab);
         setSlaOnly(sla);
+    };
+    const openSub = (sub) => {
+        setActiveTab('ACTIONING');
+        setActioningTab(sub);
+        setSlaOnly(false);
     };
 
     const handlePickUp = async (id) => {
@@ -464,14 +540,53 @@ const ThreatsView = ({ isPublic = false }) => {
         }
     };
 
-    const handleEscalate = async (id) => {
+    const handleEscalateConfirm = async (id, note) => {
+        setActionBusy(true);
         const tid = toast.loading('Escalating...');
         try {
-            await axios.post(`/api/threats/${id}/escalate`);
-            toast.success('Escalated to advisory', { id: tid });
+            await axios.post(`/api/threats/${id}/escalate`, { StatusNote: note || '' });
+            toast.success('Escalated — moved to Ongoing (pending closure)', { id: tid });
+            setStatusTarget(null);
             refreshAll();
         } catch (e) {
             toast.error(e.response?.data?.message || 'Could not escalate this threat', { id: tid });
+        } finally { setActionBusy(false); }
+    };
+
+    const handlePendingClosureConfirm = async (id, note) => {
+        setActionBusy(true);
+        const tid = toast.loading('Moving to Ongoing...');
+        try {
+            await axios.post(`/api/threats/${id}/pending-closure`, { StatusNote: note });
+            toast.success('Moved to Ongoing (pending closure)', { id: tid });
+            setStatusTarget(null);
+            refreshAll();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Could not move this threat', { id: tid });
+        } finally { setActionBusy(false); }
+    };
+
+    const handleCloseConfirm = async (id, { reason, note }) => {
+        setActionBusy(true);
+        const tid = toast.loading('Closing out...');
+        try {
+            await axios.post(`/api/threats/${id}/close`, { Reason: reason, Note: note });
+            toast.success('Threat closed out', { id: tid });
+            setCloseTarget(null);
+            refreshAll();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Could not close out this threat', { id: tid });
+        } finally { setActionBusy(false); }
+    };
+
+    const handleBackToReview = async (id) => {
+        const tid = toast.loading('Moving back to Review...');
+        try {
+            await axios.post(`/api/threats/${id}/back-to-review`);
+            toast.success('Moved back to Review', { id: tid });
+            refreshAll();
+        } catch (e) {
+            toast.error(e.response?.data?.message || 'Could not move this threat back', { id: tid });
         }
     };
 
@@ -521,9 +636,7 @@ const ThreatsView = ({ isPublic = false }) => {
                 Analyst: currentUser?.email || currentUser?.userName || 'Analyst',
             });
             toast.success('Threat closed out', { id: tid });
-            setThreats(p => p.filter(t => t.id !== id));
-            setReviewThreats(p => p.filter(t => t.id !== id));
-            fetchReview();
+            refreshAll();
         } catch (e) {
             toast.error(e.response?.data?.message || 'Failed to close out', { id: tid });
         }
@@ -535,11 +648,8 @@ const ThreatsView = ({ isPublic = false }) => {
             const userName = currentUser?.userName || currentUser?.email || 'Analyst';
             await axios.post(`/api/threats/${id}/acknowledge`, { AcknowledgedBy: userName, Note: note });
             toast.success('Logged to audit trail', { id: tid });
-            setThreats(p => p.filter(t => t.id !== id));
-            setReviewThreats(p => p.filter(t => t.id !== id));
             setAcknowledgeTarget(null);
-            fetchAcknowledged();
-            fetchReview();
+            refreshAll();
         } catch (e) {
             toast.error(e.response?.data?.message || 'Failed to acknowledge', { id: tid });
             setAcknowledgeTarget(null);
@@ -703,7 +813,8 @@ const ThreatsView = ({ isPublic = false }) => {
     if (error) return <div className={styles.error}>Error: {error}</div>;
 
     const safeThreats = Array.isArray(threats) ? threats : [];
-    const allCategories = ['All', ...new Set(safeThreats.map(t => t.category || 'Uncategorized'))];
+    const isActioning = activeTab === 'ACTIONING';
+
     const processedThreats = safeThreats
         .filter(t => categoryFilter === 'All' || (t.category || 'Uncategorized') === categoryFilter)
         .filter(t => !slaOnly || isSlaBreached(t.ingestedAt))
@@ -720,17 +831,76 @@ const ThreatsView = ({ isPublic = false }) => {
 
     const pendingCount = safeThreats.length;
     const slaBreached = safeThreats.filter(t => isSlaBreached(t.ingestedAt)).length;
-    const isAcknowledgedTab = activeTab === 'ACKNOWLEDGED';
-    const isReviewTab = activeTab === 'REVIEW';
-    const processedReview = (Array.isArray(reviewThreats) ? reviewThreats : [])
-        .filter(t => categoryFilter === 'All' || (t.category || 'Uncategorized') === categoryFilter)
-        .filter(t => matchesQuery(t, searchQuery))
-        .sort((a, b) => new Date(b.assignedAt || 0) - new Date(a.assignedAt || 0));
 
-    const processedAcknowledged = (Array.isArray(acknowledgedThreats) ? acknowledgedThreats : [])
+    // ── Actioning lists: Review / Ongoing / Closed / Acknowledged ─────────
+    const currentIdentifiers = new Set(
+        [currentUser?.email, currentUser?.userName, currentUser?.fullName]
+            .filter(Boolean).map(v => String(v).toLowerCase())
+    );
+    const actioningLists = {
+        REVIEW: Array.isArray(reviewThreats) ? reviewThreats : [],
+        ONGOING: Array.isArray(ongoingThreats) ? ongoingThreats : [],
+        CLOSED: Array.isArray(closedThreats) ? closedThreats : [],
+        ACKNOWLEDGED: Array.isArray(acknowledgedThreats) ? acknowledgedThreats : [],
+    };
+    const allCategories = ['All', ...new Set([
+        ...safeThreats.map(t => t.category || 'Uncategorized'),
+        ...Object.values(actioningLists).flat().map(t => t.category || 'Uncategorized'),
+    ])];
+    const ownerOf = (t, tab) => {
+        if (tab === 'REVIEW' || tab === 'ONGOING') return t.assignedToName || 'Unassigned';
+        if (tab === 'CLOSED') return t.closedBy || 'Unknown';
+        return t.acknowledgedBy || 'Unknown';
+    };
+    const timeOf = (t, tab) => {
+        if (tab === 'REVIEW') return t.assignedAt;
+        if (tab === 'ONGOING') return t.pendingClosureAt || t.assignedAt;
+        if (tab === 'CLOSED') return t.closedAt;
+        return t.acknowledgedAt;
+    };
+    const isMine = (t, tab) => {
+        if ((tab === 'REVIEW' || tab === 'ONGOING') && t.assignedToUserId && currentUser?.id)
+            return t.assignedToUserId === currentUser.id;
+        return currentIdentifiers.has(String(ownerOf(t, tab)).toLowerCase());
+    };
+    const dateCutoff = (() => {
+        if (dateFilter === 'Today') { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+        if (dateFilter === '7d') return new Date(Date.now() - 7 * 24 * 3600 * 1000);
+        if (dateFilter === '30d') return new Date(Date.now() - 30 * 24 * 3600 * 1000);
+        return null;
+    })();
+    const scopedActioning = (tab) => actioningLists[tab]
+        .filter(t => !mineOnly || isMine(t, tab))
+        .filter(t => analystFilter === 'All' || ownerOf(t, tab) === analystFilter)
+        .filter(t => {
+            if (!dateCutoff) return true;
+            const when = timeOf(t, tab);
+            return when && new Date(when) >= dateCutoff;
+        });
+    const scoped = {
+        REVIEW: scopedActioning('REVIEW'),
+        ONGOING: scopedActioning('ONGOING'),
+        CLOSED: scopedActioning('CLOSED'),
+        ACKNOWLEDGED: scopedActioning('ACKNOWLEDGED'),
+    };
+    const analystOptions = ['All', ...new Set(
+        Object.keys(actioningLists).flatMap(tab => actioningLists[tab].map(t => ownerOf(t, tab)))
+            .filter(v => v && v !== 'Unassigned' && v !== 'Unknown')
+    )].sort((a, b) => (a === 'All' ? -1 : b === 'All' ? 1 : a.localeCompare(b)));
+
+    const visibleActioning = (tab) => scoped[tab]
         .filter(t => categoryFilter === 'All' || (t.category || 'Uncategorized') === categoryFilter)
         .filter(t => matchesQuery(t, searchQuery))
-        .sort((a, b) => new Date(b.acknowledgedAt || 0) - new Date(a.acknowledgedAt || 0));
+        .sort((a, b) => new Date(timeOf(b, tab) || 0) - new Date(timeOf(a, tab) || 0));
+
+    const processedReview = visibleActioning('REVIEW');
+    const processedOngoing = visibleActioning('ONGOING');
+    const processedClosed = visibleActioning('CLOSED');
+    const processedAcknowledged = visibleActioning('ACKNOWLEDGED');
+    const processedSubTab = actioningTab === 'REVIEW' ? processedReview
+        : actioningTab === 'ONGOING' ? processedOngoing
+        : actioningTab === 'CLOSED' ? processedClosed
+        : processedAcknowledged;
 
     const paginate = (items) => {
         const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
@@ -742,10 +912,14 @@ const ThreatsView = ({ isPublic = false }) => {
         };
     };
     const pendingView = paginate(processedThreats);
-    const reviewView = paginate(processedReview);
-    const ackView = paginate(processedAcknowledged);
-    const pendingActive = !isReviewTab && !isAcknowledgedTab && !slaOnly;
-    const slaActive = !isReviewTab && !isAcknowledgedTab && slaOnly;
+    const subView = paginate(processedSubTab);
+    const pendingActive = !isActioning && !slaOnly;
+    const slaActive = !isActioning && slaOnly;
+    const reviewActive = isActioning && actioningTab === 'REVIEW';
+    const ongoingActive = isActioning && actioningTab === 'ONGOING';
+    const closedActive = isActioning && actioningTab === 'CLOSED';
+    const acknowledgedActive = isActioning && actioningTab === 'ACKNOWLEDGED';
+    const actioningTotal = scoped.REVIEW.length + scoped.ONGOING.length + scoped.CLOSED.length + scoped.ACKNOWLEDGED.length;
 
     return (
         <div className={styles.container}>
@@ -767,6 +941,28 @@ const ThreatsView = ({ isPublic = false }) => {
                     busy={assigning}
                 />
             )}
+            {closeTarget && (
+                <ReviewActionModal
+                    kind="close"
+                    threat={closeTarget}
+                    onClose={() => { if (!actionBusy) setCloseTarget(null); }}
+                    onConfirm={(payload) => handleCloseConfirm(closeTarget.id, payload)}
+                    busy={actionBusy}
+                />
+            )}
+            {statusTarget && (
+                <ReviewActionModal
+                    kind={statusTarget.kind}
+                    threat={statusTarget.threat}
+                    onClose={() => { if (!actionBusy) setStatusTarget(null); }}
+                    onConfirm={(payload) => (
+                        statusTarget.kind === 'escalate'
+                            ? handleEscalateConfirm(statusTarget.threat.id, payload.note)
+                            : handlePendingClosureConfirm(statusTarget.threat.id, payload.note)
+                    )}
+                    busy={actionBusy}
+                />
+            )}
 
             <header className={styles.header}>
                 <div className={styles.headerTitleRow}>
@@ -779,14 +975,14 @@ const ThreatsView = ({ isPublic = false }) => {
                         </p>
                     </div>
                     <div className={styles.headerActions}>
-                        <button className={styles.headerActionButton} onClick={() => { fetchThreats(true); fetchAcknowledged(); fetchReview(); }} disabled={refreshing} title="Refresh">
+                        <button className={styles.headerActionButton} onClick={() => { fetchThreats(true); fetchActioning(); }} disabled={refreshing} title="Refresh">
                             <RotateCw size={14} className={refreshing ? styles.animateSpin : ''}/>
                         </button>
                         {isPublic ? (
                             <Link to="/login" state={{ from: { pathname: '/threats' } }} className={styles.headerIngestButton} style={{ textDecoration: 'none' }}>
                                 <LogIn size={12}/> Analyst sign in
                             </Link>
-                        ) : isAcknowledgedTab ? (
+                        ) : (isActioning && actioningTab === 'ACKNOWLEDGED') ? (
                             <button className={styles.headerActionButton} onClick={handleExportCSV} title="Export to CSV" style={{ color: 'var(--color-success)' }}>
                                 <Download size={14}/>
                             </button>
@@ -826,40 +1022,59 @@ const ThreatsView = ({ isPublic = false }) => {
                     {!isPublic && (
                         <button
                             type="button"
-                            className={`${styles.metricCard} ${styles.metricClickable} ${isReviewTab ? styles.metricActive : ''}`}
-                            onClick={() => openTab('REVIEW')}
-                            aria-pressed={isReviewTab}
-                            title="Show items you picked up for review"
+                            className={`${styles.metricCard} ${styles.metricClickable} ${reviewActive ? styles.metricActive : ''}`}
+                            onClick={() => openSub('REVIEW')}
+                            aria-pressed={reviewActive}
+                            title="Show items under review"
                         >
-                            <span className={styles.metricValue}>{reviewThreats.length}</span>
+                            <span className={styles.metricValue}>{scoped.REVIEW.length}</span>
                             <span className={styles.metricLabel}>In review</span>
                         </button>
                     )}
                     {!isPublic && (
                         <button
                             type="button"
-                            className={`${styles.metricCard} ${styles.metricAck} ${styles.metricClickable} ${isAcknowledgedTab ? styles.metricActive : ''}`}
-                            onClick={() => openTab('ACKNOWLEDGED')}
-                            aria-pressed={isAcknowledgedTab}
+                            className={`${styles.metricCard} ${styles.metricClickable} ${ongoingActive ? styles.metricActive : ''}`}
+                            onClick={() => openSub('ONGOING')}
+                            aria-pressed={ongoingActive}
+                            title="Show items pending closure (handed off / awaiting others)"
+                        >
+                            <span className={styles.metricValue}>{scoped.ONGOING.length}</span>
+                            <span className={styles.metricLabel}>Ongoing</span>
+                        </button>
+                    )}
+                    {!isPublic && (
+                        <button
+                            type="button"
+                            className={`${styles.metricCard} ${styles.metricClickable} ${closedActive ? styles.metricActive : ''}`}
+                            onClick={() => openSub('CLOSED')}
+                            aria-pressed={closedActive}
+                            title="Show closed out items"
+                        >
+                            <span className={styles.metricValue}>{scoped.CLOSED.length}</span>
+                            <span className={styles.metricLabel}>Closed</span>
+                        </button>
+                    )}
+                    {!isPublic && (
+                        <button
+                            type="button"
+                            className={`${styles.metricCard} ${styles.metricAck} ${styles.metricClickable} ${acknowledgedActive ? styles.metricActive : ''}`}
+                            onClick={() => openSub('ACKNOWLEDGED')}
+                            aria-pressed={acknowledgedActive}
                             title="Show acknowledged threats"
                         >
-                            <span className={styles.metricValue}>{acknowledgedThreats.length}</span>
+                            <span className={styles.metricValue}>{scoped.ACKNOWLEDGED.length}</span>
                             <span className={styles.metricLabel}>Acknowledged</span>
                         </button>
                     )}
                 </div>
 
                 <div className={styles.toolbarRow}>
-                    <div className={styles.tabGroup}>
-                        <button className={`${styles.tab} ${activeTab === 'PENDING' ? styles.tabActive : ''}`} onClick={() => openTab('PENDING')}>Pending</button>
+                    <div className={styles.tabGroup} role="tablist" aria-label="Queue views">
+                        <button role="tab" aria-selected={!isActioning} className={`${styles.tab} ${!isActioning ? styles.tabActive : ''}`} onClick={() => openTab('PENDING')}>Pending</button>
                         {!isPublic && (
-                            <button className={`${styles.tab} ${activeTab === 'REVIEW' ? styles.tabActive : ''}`} onClick={() => openTab('REVIEW')}>
-                                Review {reviewThreats.length > 0 && <span className={styles.tabBadge}>{reviewThreats.length}</span>}
-                            </button>
-                        )}
-                        {!isPublic && (
-                            <button className={`${styles.tab} ${activeTab === 'ACKNOWLEDGED' ? styles.tabActive : ''}`} onClick={() => openTab('ACKNOWLEDGED')}>
-                                Acknowledged {acknowledgedThreats.length > 0 && <span className={styles.tabBadge}>{acknowledgedThreats.length}</span>}
+                            <button role="tab" aria-selected={isActioning} className={`${styles.tab} ${isActioning ? styles.tabActive : ''}`} onClick={() => openTab('ACTIONING')}>
+                                Actioning {actioningTotal > 0 && <span className={styles.tabBadge}>{actioningTotal}</span>}
                             </button>
                         )}
                         {isPublic && (
@@ -871,7 +1086,7 @@ const ThreatsView = ({ isPublic = false }) => {
 
                     <div style={{ flex: 1 }} />
 
-                    {slaOnly && (
+                    {slaOnly && !isActioning && (
                         <button
                             type="button"
                             className={styles.activeFilterChip}
@@ -904,7 +1119,7 @@ const ThreatsView = ({ isPublic = false }) => {
                         )}
                     </div>
 
-                    {!isAcknowledgedTab && (
+                    {!isActioning && (
                         <div className={styles.filterToolbar}>
                             <div className={styles.sortWrapper}>
                                 <button 
@@ -968,27 +1183,120 @@ const ThreatsView = ({ isPublic = false }) => {
                         </div>
                     )}
                 </div>
+
+                {isActioning && (
+                    <div className={styles.subToolbar}>
+                        <div className={styles.subTabGroup} role="tablist" aria-label="Actioning views">
+                            {[
+                                { id: 'REVIEW', label: 'Review' },
+                                { id: 'ONGOING', label: 'Ongoing' },
+                                { id: 'CLOSED', label: 'Closed' },
+                                { id: 'ACKNOWLEDGED', label: 'Acknowledged' },
+                            ].map(sub => (
+                                <button
+                                    key={sub.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={actioningTab === sub.id}
+                                    className={`${styles.subTab} ${actioningTab === sub.id ? styles.subTabActive : ''}`}
+                                    onClick={() => setActioningTab(sub.id)}
+                                >
+                                    {sub.label} <span className={styles.subTabCount}>{scoped[sub.id].length}</span>
+                                </button>
+                            ))}
+                        </div>
+                        <div style={{ flex: 1 }} />
+                        <button
+                            type="button"
+                            className={`${styles.toggleChip} ${mineOnly ? styles.toggleChipActive : ''}`}
+                            aria-pressed={mineOnly}
+                            onClick={() => setMineOnly(v => !v)}
+                            title="Show only items assigned to or actioned by me"
+                        >
+                            {mineOnly ? 'Mine only' : 'All analysts'}
+                        </button>
+                        {!mineOnly && (
+                            <select
+                                className={styles.filterSelect}
+                                aria-label="Filter by analyst"
+                                value={analystFilter}
+                                onChange={(e) => setAnalystFilter(e.target.value)}
+                            >
+                                {analystOptions.map(a => <option key={a} value={a}>{a === 'All' ? 'All analysts' : a}</option>)}
+                            </select>
+                        )}
+                        <select
+                            className={styles.filterSelect}
+                            aria-label="Filter by action date"
+                            value={dateFilter}
+                            onChange={(e) => setDateFilter(e.target.value)}
+                        >
+                            <option value="All">All time</option>
+                            <option value="Today">Today</option>
+                            <option value="7d">Last 7 days</option>
+                            <option value="30d">Last 30 days</option>
+                        </select>
+                        <select
+                            className={styles.filterSelect}
+                            aria-label="Filter by category"
+                            value={categoryFilter}
+                            onChange={(e) => setCategoryFilter(e.target.value)}
+                        >
+                            {allCategories.map(c => <option key={c} value={c}>{c === 'All' ? 'All categories' : c}</option>)}
+                        </select>
+                    </div>
+                )}
             </header>
 
             {/* CONTENT */}
-            {isAcknowledgedTab ? (
-                processedAcknowledged.length === 0
-                    ? <EmptyState title="No acknowledged topics" message={searchQuery ? 'No acknowledged threats match your search.' : 'Topics you acknowledge will appear here as an audit trail.'}/>
-                    : <>
-                        <div className={styles.list}>{ackView.items.map(t => <AcknowledgedCard key={t.id} threat={t} safeFormatDate={safeFormatDate}/>)}</div>
-                        <Pager page={ackView.current} totalPages={ackView.totalPages} totalItems={processedAcknowledged.length} onPage={changePage}/>
+            {isActioning ? (
+                processedSubTab.length === 0 ? (
+                    actioningTab === 'REVIEW' ? (
+                        <EmptyState title="Nothing in review" message={searchQuery || analystFilter !== 'All' || dateFilter !== 'All' || !mineOnly
+                            ? 'No review items match the current filters.'
+                            : 'Pick up a threat from the Pending tab to start reviewing it.'}/>
+                    ) : actioningTab === 'ONGOING' ? (
+                        <EmptyState title="Nothing pending closure" message="Items moved to Ongoing (handed off or awaiting others) will appear here until they are closed or acknowledged."/>
+                    ) : actioningTab === 'CLOSED' ? (
+                        <EmptyState title="No closed out items" message="Threats you close out with a reason will appear here."/>
+                    ) : (
+                        <EmptyState title="No acknowledged items" message="Topics you acknowledge will appear here as an audit trail."/>
+                    )
+                ) : (
+                    <>
+                        {actioningTab === 'REVIEW' && (
+                            <div className={styles.list}>{subView.items.map(t =>
+                                <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="review"
+                                    onRelease={handleRelease}
+                                    onAcknowledge={setAcknowledgeTarget}
+                                    onClose={(threat) => setCloseTarget(threat)}
+                                    onEscalate={(threat) => setStatusTarget({ threat, kind: 'escalate' })}
+                                    onPendingClosure={(threat) => setStatusTarget({ threat, kind: 'ongoing' })}
+                                    canAssign={isAdmin} onAssign={setAssignTarget}/>
+                            )}</div>
+                        )}
+                        {actioningTab === 'ONGOING' && (
+                            <div className={styles.list}>{subView.items.map(t =>
+                                <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="ongoing"
+                                    onBackToReview={handleBackToReview}
+                                    onAcknowledge={setAcknowledgeTarget}
+                                    onClose={(threat) => setCloseTarget(threat)}
+                                    canAssign={isAdmin} onAssign={setAssignTarget}/>
+                            )}</div>
+                        )}
+                        {actioningTab === 'CLOSED' && (
+                            <div className={styles.list}>{subView.items.map(t =>
+                                <ClosedCard key={t.id} threat={t} safeFormatDate={safeFormatDate}/>
+                            )}</div>
+                        )}
+                        {actioningTab === 'ACKNOWLEDGED' && (
+                            <div className={styles.list}>{subView.items.map(t =>
+                                <AcknowledgedCard key={t.id} threat={t} safeFormatDate={safeFormatDate}/>
+                            )}</div>
+                        )}
+                        <Pager page={subView.current} totalPages={subView.totalPages} totalItems={processedSubTab.length} onPage={changePage}/>
                     </>
-            ) : isReviewTab ? (
-                processedReview.length === 0
-                    ? <EmptyState title="Nothing in review" message={searchQuery ? 'No review items match your search.' : 'Pick up a threat from the Pending tab to start reviewing it. Picked-up items are reserved for you.'}/>
-                    : <>
-                        <div className={styles.list}>{reviewView.items.map(t =>
-                            <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="review"
-                                onRelease={handleRelease} onEscalate={handleEscalate} onAcknowledge={setAcknowledgeTarget}
-                                canAssign={isAdmin} onAssign={setAssignTarget}/>
-                        )}</div>
-                        <Pager page={reviewView.current} totalPages={reviewView.totalPages} totalItems={processedReview.length} onPage={changePage}/>
-                    </>
+                )
             ) : (
                 processedThreats.length === 0
                     ? <EmptyState title="No topics found" message="Try adjusting your search or filters."

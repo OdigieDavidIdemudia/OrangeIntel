@@ -4,10 +4,12 @@ import { FileDown, FileText, Search, Clock, Shield } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import Select from '../components/common/Select';
+import DailyActivityBuilder from './DailyActivityBuilder';
 import styles from './ReportBuilder.module.css';
 
 const ReportBuilder = () => {
     const { token } = useAuth();
+    const [mode, setMode] = useState('DAILY'); // DAILY | GENERATOR
     const [sources, setSources] = useState([]);
     const [reports, setReports] = useState([]);
     const [selectedSource, setSelectedSource] = useState('');
@@ -187,10 +189,38 @@ const ReportBuilder = () => {
         <div className={styles.container}>
             <header className={styles.header}>
                 <h1 className={styles.title}>Intelligence Reports</h1>
-                <p className={styles.subtitle}>Production-ready intelligence products and executive briefings</p>
+                <p className={styles.subtitle}>End-of-shift activity reports and production-ready intelligence products</p>
             </header>
 
+            <div className={styles.modeTabs} role="tablist" aria-label="Report type">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === 'DAILY'}
+                    className={`${styles.modeTab} ${mode === 'DAILY' ? styles.modeTabActive : ''}`}
+                    onClick={() => setMode('DAILY')}
+                >
+                    Daily Activity Report
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === 'GENERATOR'}
+                    className={`${styles.modeTab} ${mode === 'GENERATOR' ? styles.modeTabActive : ''}`}
+                    onClick={() => setMode('GENERATOR')}
+                >
+                    Advisory Report Generator
+                </button>
+            </div>
+
+            {mode === 'DAILY' && (
+                <div style={{ marginBottom: 'var(--space-7)' }}>
+                    <DailyActivityBuilder onSaved={fetchData} />
+                </div>
+            )}
+
             {/* Generator Panel */}
+            {mode === 'GENERATOR' && (
             <section className={styles.generator}>
                 <div className={styles.panelHeader}>
                     <div className={styles.panelIcon}><FileText size={18} /></div>
@@ -241,6 +271,7 @@ const ReportBuilder = () => {
                     </button>
                 </div>
             </section>
+            )}
 
             {/* Reports List */}
             <section className={styles.history}>

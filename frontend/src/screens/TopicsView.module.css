@@ -857,3 +857,55 @@ button.metricCard .metricLabel { display: block; }
 .linkAction { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; }
 .linkAction:hover { color: var(--text-primary); }
 .metaLabel { color: var(--text-secondary); }
+/* Actioning sub-tabs, filters, ongoing and closed cards */
+.subToolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 0 2px; }
+.subTabGroup { display: flex; flex-wrap: wrap; gap: 6px; }
+.subTab {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px;
+    border-radius: 8px; border: 1px solid var(--border-color); background: transparent;
+    color: var(--text-secondary); font-size: 0.84rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.subTab:hover { background: var(--bg-hover); color: var(--text-primary); }
+.subTabActive, .subTabActive:hover { background: rgba(194, 65, 12, 0.14); border-color: var(--color-brand); color: var(--color-brand); }
+.subTabCount { font-size: 0.75rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--bg-hover); color: inherit; }
+.subTabActive .subTabCount { background: var(--color-brand); color: var(--color-brand-contrast); }
+.toggleChip {
+    min-height: 44px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color);
+    background: transparent; color: var(--text-secondary); font-size: 0.84rem; font-weight: 600;
+    white-space: nowrap; cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.toggleChip:hover { background: var(--bg-hover); color: var(--text-primary); }
+.toggleChipActive, .toggleChipActive:hover { border-color: var(--color-brand); color: var(--color-brand); background: rgba(194, 65, 12, 0.12); }
+.filterSelect {
+    min-height: 44px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-color);
+    background: var(--bg-app); color: var(--text-primary); font-size: 0.84rem; max-width: 230px;
+}
+.ongoingInfo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 0.8rem; color: var(--text-secondary); }
+.ongoingBadge {
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 2px 8px; border-radius: 4px; color: var(--color-brand);
+    background: rgba(194, 65, 12, 0.12); border: 1px solid rgba(194, 65, 12, 0.4);
+}
+.ongoingNote { font-weight: 600; color: var(--text-primary); }
+.ongoingMeta { color: var(--text-secondary); }
+.closedBadge, .closedBadgeNA {
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 2px 8px; border-radius: 4px; color: var(--color-brand);
+    background: rgba(194, 65, 12, 0.12); border: 1px solid rgba(194, 65, 12, 0.4);
+}
+.closedBadgeNA { color: var(--text-secondary); background: var(--bg-hover); border-color: var(--border-color); }
+.closeReasonChip {
+    font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);
+    border: 1px solid var(--border-color); padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+}
+.closeNote {
+    margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--card-accent, var(--color-brand));
+    background: var(--bg-app); border-radius: 0 6px 6px 0; font-size: 0.84rem; line-height: 1.55;
+    color: var(--text-secondary); white-space: pre-wrap;
+}
+.closedMeta { font-size: 0.8rem; color: var(--text-secondary); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+@media (max-width: 640px) {
+    .filterSelect { flex: 1 1 140px; max-width: none; }
+}

@@ -637,6 +637,13 @@ const IntegrationSettings = () => {
                 gemini_api_key: settings['gemini_api_key'] || '',
                 gemini_model: settings['gemini_model'] || '',
                 ai_enrichment_enabled: settings['ai_enrichment_enabled'] ?? 'true',
+                report_shift_start: settings['report_shift_start'] || '08:00',
+                report_shift_end: settings['report_shift_end'] || '17:00',
+                report_timezone: settings['report_timezone'] || 'Africa/Lagos',
+                report_to_name: settings['report_to_name'] || 'Fatima Jinadu',
+                report_to_email: settings['report_to_email'] || '',
+                report_unit: settings['report_unit'] || 'Security Monitoring and Threat Intelligence Unit',
+                report_subject: settings['report_subject'] || 'Daily Threat Intel Report',
             });
         }
     }, [loading]);
@@ -746,6 +753,28 @@ const IntegrationSettings = () => {
             toast.success('AI enrichment settings saved.');
         } catch {
             toast.error('Failed to save AI enrichment settings.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleSaveReportDefaults = async () => {
+        setSaving(true);
+        try {
+            const payload = [
+                { key: 'report_shift_start', value: draft.report_shift_start || '08:00', category: 'integration' },
+                { key: 'report_shift_end', value: draft.report_shift_end || '17:00', category: 'integration' },
+                { key: 'report_timezone', value: draft.report_timezone || 'Africa/Lagos', category: 'integration' },
+                { key: 'report_to_name', value: draft.report_to_name || '', category: 'integration' },
+                { key: 'report_to_email', value: draft.report_to_email || '', category: 'integration' },
+                { key: 'report_unit', value: draft.report_unit || '', category: 'integration' },
+                { key: 'report_subject', value: draft.report_subject || '', category: 'integration' },
+            ];
+            await axios.put('/api/settings', payload);
+            setSavedAt(new Date());
+            toast.success('Shift report defaults saved.');
+        } catch {
+            toast.error('Failed to save shift report defaults.');
         } finally {
             setSaving(false);
         }
@@ -1109,6 +1138,48 @@ const IntegrationSettings = () => {
                 <div style={{ marginTop: '12px' }}>
                     <button className={styles.btnPrimary} onClick={handleSaveNotifications} disabled={saving} id="save-notifications-btn">
                         {saving ? 'Saving…' : 'Save Notification Settings'}
+                    </button>
+                </div>
+            </div>
+
+            <div className={styles.card}>
+                <h4><Clock size={14} /> Shift Report Defaults</h4>
+                <p className={styles.hint} style={{ marginBottom: '12px' }}>
+                    Shift window used by the Threat Intel Daily Activity Report. Defaults pre-fill the report builder and can still be edited per report.
+                </p>
+                <div className={styles.grid3}>
+                    <div className={styles.formGroup}>
+                        <label htmlFor="report-shift-start">Shift start (24h)</label>
+                        <input id="report-shift-start" type="time" className={styles.input} value={draft.report_shift_start || '08:00'} onChange={set('report_shift_start')} />
+                    </div>
+                    <div className={styles.formGroup}>
+                        <label htmlFor="report-shift-end">Shift end (24h)</label>
+                        <input id="report-shift-end" type="time" className={styles.input} value={draft.report_shift_end || '17:00'} onChange={set('report_shift_end')} />
+                    </div>
+                    <div className={styles.formGroup}>
+                        <label htmlFor="report-timezone">Timezone</label>
+                        <input id="report-timezone" type="text" className={styles.input} value={draft.report_timezone || 'Africa/Lagos'} onChange={set('report_timezone')} placeholder="Africa/Lagos" />
+                    </div>
+                    <div className={styles.formGroup}>
+                        <label htmlFor="report-to-name">Default "To" name</label>
+                        <input id="report-to-name" type="text" className={styles.input} value={draft.report_to_name || ''} onChange={set('report_to_name')} placeholder="Fatima Jinadu" />
+                    </div>
+                    <div className={styles.formGroup}>
+                        <label htmlFor="report-to-email">Default "To" email</label>
+                        <input id="report-to-email" type="email" className={styles.input} value={draft.report_to_email || ''} onChange={set('report_to_email')} placeholder="name@company.com" />
+                    </div>
+                    <div className={styles.formGroup}>
+                        <label htmlFor="report-subject">Default subject</label>
+                        <input id="report-subject" type="text" className={styles.input} value={draft.report_subject || ''} onChange={set('report_subject')} placeholder="Daily Threat Intel Report" />
+                    </div>
+                </div>
+                <div className={styles.formGroup}>
+                    <label htmlFor="report-unit">From / unit</label>
+                    <input id="report-unit" type="text" className={styles.input} value={draft.report_unit || ''} onChange={set('report_unit')} placeholder="Security Monitoring and Threat Intelligence Unit" />
+                </div>
+                <div style={{ marginTop: '12px' }}>
+                    <button className={styles.btnPrimary} onClick={handleSaveReportDefaults} disabled={saving} id="save-report-defaults-btn">
+                        {saving ? 'Saving…' : 'Save Shift Report Defaults'}
                     </button>
                 </div>
             </div>

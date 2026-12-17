@@ -282,3 +282,13 @@
         grid-template-columns: 1fr;
     }
 }
+/* Daily activity / generator mode tabs */
+.modeTabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-5, 1.25rem); }
+.modeTab {
+    min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border-color);
+    background: transparent; color: var(--text-secondary); font-family: inherit; font-size: 0.88rem;
+    font-weight: 600; cursor: pointer; white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.modeTab:hover { background: var(--bg-hover); color: var(--text-primary); }
+.modeTabActive, .modeTabActive:hover { background: rgba(194, 65, 12, 0.14); border-color: var(--color-brand); color: var(--color-brand); }
