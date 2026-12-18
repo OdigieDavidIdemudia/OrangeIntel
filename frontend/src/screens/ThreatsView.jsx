@@ -423,6 +423,11 @@ const ThreatsView = ({ isPublic = false }) => {
     const [showFilters, setShowFilters] = useState(false);
     const [showSortDropdown, setShowSortDropdown] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [appliedSearch, setAppliedSearch] = useState('');
+    const [queueMeta, setQueueMeta] = useState({
+        page: 1, pageSize: PAGE_SIZE, total: 0, totalPages: 1,
+        scopeTotal: 0, scopeSlaBreached: 0, categories: [],
+    });
     const [slaOnly, setSlaOnly] = useState(false);
     const [page, setPage] = useState(1);
 
@@ -458,18 +463,42 @@ const ThreatsView = ({ isPublic = false }) => {
                     res = await axios.get('/api/intelligence', { params: { days, sector: filters.sector } });
                 }
             } else {
-                const params = { priority: filters.priority, sector: filters.sector };
+                // Server-side paged queue: accurate totals/SLA counts, search, category,
+                // sort and pagination in SQL (the old endpoint was capped at 500 rows,
+                // so "Pending" stuck at 500 regardless of the date filter).
+                const params = {
+                    priority: filters.priority,
+                    sector: filters.sector,
+                    category: categoryFilter,
+                    sort: sortOrder,
+                    slaOnly,
+                    page,
+                    pageSize: PAGE_SIZE,
+                };
                 if (filters.days === 'custom') { if (filters.startDate) params.startDate = filters.startDate; if (filters.endDate) params.endDate = filters.endDate; }
                 else params.days = filters.days;
+                if (appliedSearch.trim()) params.search = appliedSearch.trim();
                 if (isManual) params.t = Date.now();
-                res = await axios.get('/api/intelligence', { params });
+                res = await axios.get('/api/intelligence/queue', { params });
+                const data = res.data || {};
+                setThreats(Array.isArray(data.items) ? data.items : []);
+                setQueueMeta({
+                    page: data.page || 1,
+                    pageSize: data.pageSize || PAGE_SIZE,
+                    total: data.total || 0,
+                    totalPages: data.totalPages || 1,
+                    scopeTotal: data.scopeTotal || 0,
+                    scopeSlaBreached: data.scopeSlaBreached || 0,
+                    categories: Array.isArray(data.categories) ? data.categories : [],
+                });
+                if (data.page && data.page !== page) setPage(data.page);
             }
-            setThreats(Array.isArray(res.data) ? res.data : []);
             setLastUpdated(new Date());
             if (isManual) toast.success('Queue refreshed');
         } catch (e) { setError(e.message); if (isManual) toast.error('Failed to refresh'); }
         finally { setLoading(false); setRefreshing(false); }
-    }, [filters.days, filters.endDate, filters.priority, filters.sector, filters.startDate, isPublic]);
+    }, [filters.days, filters.endDate, filters.priority, filters.sector, filters.startDate, isPublic,
+        categoryFilter, sortOrder, slaOnly, appliedSearch, page]);
 
     const fetchActioning = useCallback(async () => {
         if (isPublic) return; // actioning queues are analyst-only
@@ -499,9 +528,16 @@ const ThreatsView = ({ isPublic = false }) => {
         return () => window.removeEventListener('scroll', h);
     }, []);
 
+    // Debounce the search box before hitting the server-side queue query.
+    useEffect(() => {
+        const t = setTimeout(() => setAppliedSearch(searchQuery), 300);
+        return () => clearTimeout(t);
+    }, [searchQuery]);
+
     // Any change of view or filter starts back at page 1.
     useEffect(() => { setPage(1); },
-        [activeTab, actioningTab, mineOnly, analystFilter, dateFilter, searchQuery, categoryFilter, sortOrder, slaOnly, filters.days, filters.priority, filters.sector]);
+        [activeTab, actioningTab, mineOnly, analystFilter, dateFilter, searchQuery, categoryFilter, sortOrder, slaOnly,
+            filters.days, filters.priority, filters.sector, filters.startDate, filters.endDate]);
 
     const changePage = (next) => {
         setPage(next);
@@ -815,7 +851,8 @@ const ThreatsView = ({ isPublic = false }) => {
     const safeThreats = Array.isArray(threats) ? threats : [];
     const isActioning = activeTab === 'ACTIONING';
 
-    const processedThreats = safeThreats
+    const isServerPaged = !isPublic;
+    const processedThreats = isServerPaged ? safeThreats : safeThreats
         .filter(t => categoryFilter === 'All' || (t.category || 'Uncategorized') === categoryFilter)
         .filter(t => !slaOnly || isSlaBreached(t.ingestedAt))
         .filter(t => matchesQuery(t, searchQuery))
@@ -829,8 +866,11 @@ const ThreatsView = ({ isPublic = false }) => {
             }
         });
 
-    const pendingCount = safeThreats.length;
-    const slaBreached = safeThreats.filter(t => isSlaBreached(t.ingestedAt)).length;
+    // Scope metrics come from SQL counts for analysts; the public feed is tiny.
+    const pendingCount = isServerPaged ? queueMeta.scopeTotal : safeThreats.length;
+    const slaBreached = isServerPaged
+        ? queueMeta.scopeSlaBreached
+        : safeThreats.filter(t => isSlaBreached(t.ingestedAt)).length;
 
     // ── Actioning lists: Review / Ongoing / Closed / Acknowledged ─────────
     const currentIdentifiers = new Set(
@@ -844,6 +884,7 @@ const ThreatsView = ({ isPublic = false }) => {
         ACKNOWLEDGED: Array.isArray(acknowledgedThreats) ? acknowledgedThreats : [],
     };
     const allCategories = ['All', ...new Set([
+        ...(isServerPaged ? queueMeta.categories : safeThreats.map(t => t.category).filter(Boolean)),
         ...safeThreats.map(t => t.category || 'Uncategorized'),
         ...Object.values(actioningLists).flat().map(t => t.category || 'Uncategorized'),
     ])];
@@ -911,7 +952,10 @@ const ThreatsView = ({ isPublic = false }) => {
             items: items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE),
         };
     };
-    const pendingView = paginate(processedThreats);
+    const pendingView = isServerPaged
+        ? { items: safeThreats, totalPages: queueMeta.totalPages, current: queueMeta.page }
+        : paginate(processedThreats);
+    const pendingTotalItems = isServerPaged ? queueMeta.total : processedThreats.length;
     const subView = paginate(processedSubTab);
     const pendingActive = !isActioning && !slaOnly;
     const slaActive = !isActioning && slaOnly;
@@ -1306,7 +1350,7 @@ const ThreatsView = ({ isPublic = false }) => {
                             <ThreatCard key={t.id} threat={t} safeFormatDate={safeFormatDate} isPublic={isPublic} onOpen={setDetailsTarget} mode="pending"
                                 onPickUp={handlePickUp} canAssign={isAdmin} onAssign={setAssignTarget}/>
                         )}</div>
-                        <Pager page={pendingView.current} totalPages={pendingView.totalPages} totalItems={processedThreats.length} onPage={changePage}/>
+                        <Pager page={pendingView.current} totalPages={pendingView.totalPages} totalItems={pendingTotalItems} onPage={changePage}/>
                     </>
             )}
 
