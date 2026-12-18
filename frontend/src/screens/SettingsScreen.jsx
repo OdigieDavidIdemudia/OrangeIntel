@@ -619,6 +619,7 @@ const IntegrationSettings = () => {
                 abuseipdb_api_key: settings['abuseipdb_api_key'] || '',
                 alienvault_api_key: settings['alienvault_api_key'] || '',
                 nvd_api_key: settings['nvd_api_key'] || '',
+                opencve_api_token: settings['opencve_api_token'] || '',
                 github_api_key: settings['github_api_key'] || '',
                 telegram_bot_token: settings['telegram_bot_token'] || '',
                 telegram_chat_id: settings['telegram_chat_id'] || '',
@@ -656,6 +657,7 @@ const IntegrationSettings = () => {
                 { key: 'abuseipdb_api_key',  value: draft.abuseipdb_api_key,  category: 'integration' },
                 { key: 'alienvault_api_key', value: draft.alienvault_api_key, category: 'integration' },
                 { key: 'nvd_api_key',        value: draft.nvd_api_key,        category: 'integration' },
+                { key: 'opencve_api_token',  value: draft.opencve_api_token,  category: 'integration' },
                 { key: 'github_api_key',     value: draft.github_api_key,     category: 'integration' },
             ];
             await axios.put('/api/settings', payload);
@@ -851,6 +853,20 @@ const IntegrationSettings = () => {
                         autoComplete="off"
                     />
                     <span className={styles.hint}>Increases limit from 5 to 50 requests/min · <a href="https://nvd.nist.gov/developers/request-an-api-key" target="_blank" rel="noreferrer">Get key ↗</a></span>
+                </div>
+
+                <div className={styles.formGroup}>
+                    <label>OpenCVE Organization API Token</label>
+                    <input
+                        id="opencve-api-token"
+                        type="password"
+                        className={styles.input}
+                        placeholder="opc_org.… (optional — enriches CVE summaries with EPSS, KEV & SSVC)"
+                        value={draft.opencve_api_token || ''}
+                        onChange={set('opencve_api_token')}
+                        autoComplete="off"
+                    />
+                    <span className={styles.hint}>Used for CVE lookups (OpenCVE API v2). NVD/NIST still supplies the base summary if this is empty · <a href="https://app.opencve.io/api/v2/docs/" target="_blank" rel="noreferrer">API docs ↗</a></span>
                 </div>
 
                 <div className={styles.formGroup}>

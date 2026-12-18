@@ -38,9 +38,183 @@ const ProviderCard = ({ provider }) => (
   </div>
 );
 
+// ── CVE Summary Card ────────────────────────────────────────────────────────
+const formatCveDate = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+};
+
+const cveSeverityKey = (severity, score) => {
+  const s = String(severity || '').toUpperCase();
+  if (s.includes('CRIT')) return 'critical';
+  if (s.includes('HIGH')) return 'high';
+  if (s.includes('MED')) return 'medium';
+  if (s.includes('LOW')) return 'low';
+  const n = Number(score);
+  if (!Number.isFinite(n)) return 'none';
+  if (n >= 9) return 'critical';
+  if (n >= 7) return 'high';
+  if (n >= 4) return 'medium';
+  if (n > 0) return 'low';
+  return 'none';
+};
+
+const CveResultCard = ({ result }) => {
+  const cve = result.cve || {};
+  const sevKey = cveSeverityKey(cve.cvssSeverity, cve.cvssScore);
+  const sevLabel = sevKey === 'none' ? 'Unknown' : sevKey.charAt(0).toUpperCase() + sevKey.slice(1);
+  const epssPct = cve.epssScore != null
+    ? (cve.epssScore <= 1 ? cve.epssScore * 100 : cve.epssScore).toFixed(1)
+    : null;
+  const weaknesses = cve.weaknesses || [];
+  const vendors = cve.vendors || [];
+  const products = cve.affectedProducts || [];
+  const references = cve.references || [];
+  const failedProviders = (result.providerResults || []).filter(p => !p.success);
+
+  return (
+    <article className={styles.cveCard} aria-label={`CVE summary for ${cve.cveId || result.indicatorValue}`}>
+      <div className={styles.cveHeader}>
+        <div className={styles.cveBadgeRow}>
+          <span className={styles.cveIdTag}>{cve.cveId || result.indicatorValue}</span>
+          {cve.cvssScore != null && (
+            <span className={`${styles.cveSevBadge} ${styles[`cveSev_${sevKey}`]}`}>
+              {sevLabel} · CVSS {cve.cvssScore}
+            </span>
+          )}
+          {cve.inKev && <span className={styles.cveKevBadge}>CISA KEV</span>}
+          {epssPct != null && <span className={styles.cveEpssBadge}>EPSS {epssPct}%</span>}
+        </div>
+        {(cve.sources || []).length > 0 && (
+          <div className={styles.cveSources} aria-label="Data sources">
+            {cve.sources.map(src => <span key={src} className={styles.cveSourceTag}>{src}</span>)}
+          </div>
+        )}
+      </div>
+
+      {cve.notFound ? (
+        <p className={styles.cveNotFound}>{cve.message || result.message || 'CVE not found.'}</p>
+      ) : (
+        <>
+          <h3 className={styles.cveTitle}>{cve.title && cve.title !== cve.cveId ? cve.title : `${cve.cveId} vulnerability summary`}</h3>
+          <p className={styles.cveDescription}>{cve.description}</p>
+
+          <div className={styles.cveFacts}>
+            <div className={styles.cveFact}>
+              <span className={styles.cveFactLabel}>CVSS{cve.cvssVersion ? ` v${cve.cvssVersion}` : ' Score'}</span>
+              <span className={styles.cveFactValue}>{cve.cvssScore != null ? `${cve.cvssScore} · ${sevLabel}` : 'Not scored'}</span>
+              {cve.cvssVector && <span className={styles.cveVector}>{cve.cvssVector}</span>}
+            </div>
+            <div className={styles.cveFact}>
+              <span className={styles.cveFactLabel}>EPSS Probability</span>
+              <span className={styles.cveFactValue}>{epssPct != null ? `${epssPct}%` : 'Not available'}</span>
+              {cve.epssPercentile != null && (
+                <span className={styles.cveFactSub}>
+                  {cve.epssPercentile <= 1 ? `${(cve.epssPercentile * 100).toFixed(1)}%` : `${cve.epssPercentile}%`} percentile
+                </span>
+              )}
+            </div>
+            <div className={styles.cveFact}>
+              <span className={styles.cveFactLabel}>CISA KEV</span>
+              <span className={styles.cveFactValue}>{cve.inKev ? 'Known Exploited' : 'Not listed'}</span>
+              {cve.inKev && (cve.kevAdded || cve.kevDue) && (
+                <span className={styles.cveFactSub}>
+                  {cve.kevAdded ? `Added ${cve.kevAdded}` : ''}{cve.kevAdded && cve.kevDue ? ' · ' : ''}{cve.kevDue ? `Due ${cve.kevDue}` : ''}
+                </span>
+              )}
+            </div>
+            <div className={styles.cveFact}>
+              <span className={styles.cveFactLabel}>Published</span>
+              <span className={styles.cveFactValue}>{formatCveDate(cve.published)}</span>
+            </div>
+            <div className={styles.cveFact}>
+              <span className={styles.cveFactLabel}>Last Modified</span>
+              <span className={styles.cveFactValue}>{formatCveDate(cve.lastModified)}</span>
+            </div>
+            <div className={styles.cveFact}>
+              <span className={styles.cveFactLabel}>Status</span>
+              <span className={styles.cveFactValue}>{cve.status || '—'}</span>
+            </div>
+            {cve.ssvc && (
+              <div className={`${styles.cveFact} ${styles.cveFactWide}`}>
+                <span className={styles.cveFactLabel}>SSVC Decision</span>
+                <span className={styles.cveFactValue}>{cve.ssvc}</span>
+              </div>
+            )}
+          </div>
+
+          {cve.inKev && cve.kevRequiredAction && (
+            <div className={styles.cveSection}>
+              <h4 className={styles.cveSectionTitle}>CISA Required Action</h4>
+              <p className={styles.cveActionText}>{cve.kevRequiredAction}</p>
+            </div>
+          )}
+
+          {weaknesses.length > 0 && (
+            <div className={styles.cveSection}>
+              <h4 className={styles.cveSectionTitle}>Weaknesses ({weaknesses.length})</h4>
+              <div className={styles.chipRow}>
+                {weaknesses.map(w => <span key={w} className={styles.cveChip}>{w}</span>)}
+              </div>
+            </div>
+          )}
+
+          {(vendors.length > 0 || products.length > 0) && (
+            <div className={styles.cveSection}>
+              <h4 className={styles.cveSectionTitle}>Affected Vendors &amp; Products</h4>
+              <div className={styles.chipRow}>
+                {vendors.map(v => <span key={`v-${v}`} className={styles.cveChipVendor}>{v}</span>)}
+                {products.map(p => <span key={`p-${p}`} className={styles.cveChip}>{p}</span>)}
+              </div>
+            </div>
+          )}
+
+          {references.length > 0 && (
+            <div className={styles.cveSection}>
+              <h4 className={styles.cveSectionTitle}>
+                References ({cve.totalReferences || references.length})
+              </h4>
+              <ul className={styles.cveRefs}>
+                {references.map((ref, idx) => (
+                  <li key={`${ref.url}-${idx}`} className={styles.cveRefItem}>
+                    <a href={ref.url} target="_blank" rel="noopener noreferrer" className={styles.cveRefLink}>{ref.url}</a>
+                    {(ref.source || (ref.tags || []).length > 0) && (
+                      <span className={styles.cveRefMeta}>
+                        {ref.source}{(ref.tags || []).length > 0 ? ` · ${ref.tags.join(', ')}` : ''}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {(cve.totalReferences || 0) > references.length && (
+                <span className={styles.cveRefMore}>Showing {references.length} of {cve.totalReferences} references</span>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {failedProviders.length > 0 && (
+        <div className={styles.cveProviderNotes}>
+          {failedProviders.map((p, i) => (
+            <p key={`${p.providerName}-${i}`} className={styles.cveProviderNote}>
+              <strong>{p.providerName}:</strong> {p.message}
+            </p>
+          ))}
+        </div>
+      )}
+    </article>
+  );
+};
+
 const ResultRow = ({ result }) => {
   const [expanded, setExpanded] = useState(false);
   const { label, cls } = getRiskLabel(result.unifiedRiskScore);
+
+  // CVEs use a dedicated summary layout (OpenCVE + NVD/NIST) instead of provider cards.
+  if (result.cve) return <CveResultCard result={result} />;
 
   return (
     <div className={`${styles.resultRow} ${styles[`row_${cls}`]}`}>
@@ -164,10 +338,14 @@ const IocLookupScreen = () => {
         }));
 
         if (i + BATCH_SIZE < indicators.length) {
-            // Rate limit wait - 60s for VirusTotal free tier
-            for(let w = 60; w > 0; w--) {
-               setProgress(p => ({ ...p, status: 'Waiting', waitTime: w }));
-               await new Promise(r => setTimeout(r, 1000));
+            // Rate limit wait - 60s for VirusTotal free tier (CVEs skip this: OpenCVE/NVD aren't VT-limited)
+            const remaining = indicators.slice(i + BATCH_SIZE);
+            const nonCveRemaining = remaining.some(ind => !/^CVE-\d{4}-\d{4,7}$/i.test(ind.trim()));
+            if (nonCveRemaining) {
+                for(let w = 60; w > 0; w--) {
+                   setProgress(p => ({ ...p, status: 'Waiting', waitTime: w }));
+                   await new Promise(r => setTimeout(r, 1000));
+                }
             }
         }
       }
@@ -242,7 +420,7 @@ const IocLookupScreen = () => {
           <ShieldAlert size={22} className={styles.titleIcon} />
           <div>
             <h1>IOC Enrichment Engine</h1>
-            <p className={styles.subtitle}>Look up IPs, domains, hashes, URLs, CVEs, and Application Names across VirusTotal, AbuseIPDB, AlienVault OTX, and WinGet</p>
+            <p className={styles.subtitle}>Look up IPs, domains, hashes, URLs, and Application Names across VirusTotal, AbuseIPDB, AlienVault OTX, and WinGet — CVEs return a summarized OpenCVE + NVD (NIST) vulnerability report.</p>
           </div>
         </div>
 
@@ -398,6 +576,7 @@ const IocLookupScreen = () => {
             <span className={styles.provBadge}>🟡 AbuseIPDB</span>
             <span className={styles.provBadge}>🔵 AlienVault OTX</span>
             <span className={styles.provBadge}>📦 WinGet</span>
+            <span className={styles.provBadge}>🛡️ OpenCVE + NVD (CVE summaries)</span>
           </div>
         </div>
       )}
