@@ -462,6 +462,8 @@ const ThreatsView = ({ isPublic = false }) => {
                     if (publicErr.response?.status !== 404) throw publicErr;
                     res = await axios.get('/api/intelligence', { params: { days, sector: filters.sector } });
                 }
+                // Public feed is a plain array (not the paged analyst shape).
+                setThreats(Array.isArray(res.data) ? res.data : []);
             } else {
                 // Server-side paged queue: accurate totals/SLA counts, search, category,
                 // sort and pagination in SQL (the old endpoint was capped at 500 rows,
