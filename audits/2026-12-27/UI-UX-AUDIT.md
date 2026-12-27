@@ -204,3 +204,23 @@ Measured on live (fast connection, warm-ish): Dashboard main content absent at 5
 - `mobile-reports.png` — same overflow on Reports
 - `mobile-public-feed.png` — public feed at 390px: 3-line heading wrapped by CTAs, crowded card badges
 - `mobile-login.png` — login at 390px
+
+---
+
+## 10. Remediation status — 27 Dec 2026 (implemented after audit)
+
+**Fixed in OrangeIntel commit series + 	ealhunt 178467f (deployed live):**
+- **P0-01 mobile shell:** off-canvas sidebar (<1024px) with overlay/Escape/close, hamburger in topbar, fixed 5-item bottom tab bar (icons + labels + non-colour active indicator), margin-left:0, 100dvh, iewport-fit=cover, responsive page padding. Verified: /threats at 390px and 320px scrollWidth 384/314, no main overflow, 0 small targets, bottom nav 59px, drawer opens/closes and navigates.
+- **P0-02 touch targets:** global inputs/selects 44px + 16px mobile font; icon buttons 44×44; queue header/toolbar/card actions 44px; Reports/IOC/Settings/Login controls raised to ≥44px; map controls 44px, origin rows 44px. Verified 0 targets <44px on main content of Threat Queue, Reports, IOC Lookup, Settings, Dashboard, Login at 390px.
+- **P0-03 public feed:** header stacks on mobile, duplicate sign-in CTA removed from page header, card metadata wraps (0 clipped elements measured), source badge no longer collides. Verified 390px with screenshot mobile-public-fixed.png.
+- **P0-04 auth/role gating:** ThreatsController and ReportsController now [Authorize]; ingest, ingest/twitter, purge-irrelevant require admin; anonymous /api/threats, /api/threats/acknowledged, /api/reports, /api/advisories return **401**; public feed still 200. Threat Queue admin actions hidden for analysts; “Clean DB” now asks for confirmation.
+- **P1-05 Reports:** Production History search now filters and shows “No reports match …”; GET /api/advisories implemented (advisories list/detail/draft read) so the Advisory Report Generator loads sources with **0 console errors**; empty-source helper text added.
+- **P1-06 Login:** “Forgot?” now shows an actionable inline alert (admin-managed reset), password toggle has aria-label, inputs 16px, legal links 44px, error role=alert.
+- **P1-07 Typography:** body base 16px, mobile inputs 16px, control height 44px, headings clamped; several small labels raised in map/dashboard/queue.
+- **P1-10 / P2:** off-canvas sidebar removed from focus/tab order while closed; map controls labels; logout/topbar aria-labels; clean-DB confirm.
+
+**Still open (documented, not yet done):**
+- Performance: initial dashboard still takes ~6–9s warm on live network; dashboard metrics API ~4s; Vite chunk still >500 kB — needs code-splitting + metrics cache/read model.
+- Reports Production History table scrolls horizontally inside its wrapper on 390px (page itself does not scroll); consider card layout for rows on phones.
+- P2 items: hard-coded GTBank framework name on advisories builder; raw emails used as display names; date format inconsistency; emoji icons in IOC Lookup; no offline/PWA state.
+- Dark-mode measured contrast pass and device/TalkBack pass not performed.

@@ -506,3 +506,7 @@ input:checked + .slider:before {
   .grid3, .grid2 { grid-template-columns: 1fr; }
   .card { padding: 1rem; }
 }
+@media (max-width: 900px) {
+  .nav { flex-wrap: wrap; overflow-x: visible; }
+  .navItem { flex: 0 1 auto; }
+}
