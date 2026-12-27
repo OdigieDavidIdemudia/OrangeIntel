@@ -843,3 +843,15 @@
         opacity: 0;
     }
 }
+
+/* Touch & readability fixes (audit 2026-12-27) */
+.mapControlBtn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.rankRow { min-height: 44px; padding: 10px 12px; }
+.rankNum { font-size: 12px; width: 22px; }
+.rankHeader { font-size: 12px; }
+.hqLabel { font-size: 12px; }
+.rankRegion, .rankCount { font-size: 13px; }
+@media (max-width: 640px) {
+    .hqLabel { font-size: 11px; }
+    .mapControlBtn { width: 44px; height: 44px; }
+}

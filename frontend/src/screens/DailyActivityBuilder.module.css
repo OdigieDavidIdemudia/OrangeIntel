@@ -277,3 +277,6 @@
 }
 .cellInput:focus { border-color: #C2410C; box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.18); }
 .cellInput::placeholder { color: #8a8a8a; }
+@media (max-width: 640px) {
+  .cellInput { min-height: 44px; font-size: 16px; }
+}

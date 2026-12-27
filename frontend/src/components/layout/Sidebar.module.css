@@ -185,3 +185,8 @@
 
     .sectionTitle { font-size: 0.75rem; padding-left: 0.5rem; }
 }
+/* Off-canvas must also be removed from tab order / accessibility tree while closed */
+@media (max-width: 1023px) {
+    .sidebar { visibility: hidden; transition: transform 0.2s ease, visibility 0s linear 0.2s; }
+    .sidebar.open { visibility: visible; transition: transform 0.2s ease, visibility 0s; }
+}
