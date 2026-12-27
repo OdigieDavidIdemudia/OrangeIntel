@@ -351,3 +351,4 @@
 .submitButton { min-height: 48px; }
 .input { font-size: 16px; }
 .loginFooter a, .footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+.legalLinks a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
