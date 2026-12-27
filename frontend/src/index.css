@@ -79,12 +79,12 @@
 
   color-scheme: light dark;
 
-  /* Global Control Spec - Minimalist settings */
-  --ctrl-height: 38px;
-  --ctrl-font-size: 13px;
+  /* Global Control Spec - minimalist, 44px touch floor */
+  --ctrl-height: 44px;
+  --ctrl-font-size: 15px;
   --ctrl-font-weight: 500;
   --ctrl-padding-x: 14px;
-  --ctrl-border-radius: 4px; /* Crisp, clean minimalist corners */
+  --ctrl-border-radius: 6px; /* Crisp, clean minimalist corners */
 
   /* Global background mappings */
   --bg-app: var(--page-canvas-background);
@@ -169,9 +169,12 @@ body {
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
 }
+
+img, svg, canvas { max-width: 100%; }
 
 * { box-sizing: border-box; }
 
@@ -302,4 +305,10 @@ textarea:focus-visible,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+/* ---- Mobile ergonomics: 44px targets, 16px inputs (prevents iOS zoom) ---- */
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { min-height: 44px; }
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+  h1 { font-size: clamp(1.35rem, 5vw, 1.6rem) !important; line-height: 1.2; }
 }

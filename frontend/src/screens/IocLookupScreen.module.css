@@ -802,3 +802,27 @@
   .cveFacts { grid-template-columns: 1fr; }
   .cveCard { padding: var(--space-3); }
 }
+/* Touch & mobile fixes (audit 2026-12-27) */
+.modeTab { min-height: 44px; padding: 10px 18px; }
+.btnPrimary, .btnSecondary { min-height: 44px; }
+.searchInput { min-height: 44px; font-size: 16px; }
+.expandBtn { min-width: 44px; min-height: 44px; justify-content: center; }
+.bulkTextarea { font-size: 16px; }
+@media (max-width: 640px) {
+  .page { padding: 0 1rem 1.5rem; gap: 1rem; }
+  .pageHeader { flex-direction: column; align-items: stretch; gap: 10px; }
+  .pageTitle { align-items: flex-start; }
+  .pageTitle h1 { font-size: 1.4rem; }
+  .modeTabs { width: 100%; }
+  .modeTab { flex: 1 1 0; min-width: 0; padding: 10px 8px; }
+  .singleRow { flex-direction: column; align-items: stretch; }
+  .singleRow .btnPrimary { justify-content: center; width: 100%; }
+  .inputPanel { padding: 1rem; }
+  .summaryRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .bulkToolbar { flex-wrap: wrap; }
+  .bulkFooter { flex-wrap: wrap; gap: 10px; }
+  .bulkFooter .btnPrimary { width: 100%; justify-content: center; }
+  .resultsHeader { flex-wrap: wrap; gap: 6px; }
+  .cveFacts { grid-template-columns: 1fr; }
+  .cveCard { padding: 1rem; }
+}

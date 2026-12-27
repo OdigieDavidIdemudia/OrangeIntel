@@ -490,3 +490,19 @@ input:checked + .slider:before {
 @keyframes shimmer {
     100% { transform: translateX(100%); }
 }
+/* Mobile & touch fixes (audit 2026-12-27) */
+.container { min-height: calc(100dvh - 64px); height: auto; }
+.navItem { min-height: 44px; font-size: 0.875rem; }
+.input { height: 44px; min-height: 44px; font-size: 16px; }
+.btnPrimary, .btnSecondary { min-height: 44px; height: auto; padding-top: 10px; padding-bottom: 10px; }
+.formGroup label, .hint, .card h4 { font-size: 12px; }
+@media (max-width: 900px) {
+  .container { flex-direction: column; }
+  .sidebar { width: 100%; padding: 1rem; border-right: none; border-bottom: 1px solid var(--border-subtle); }
+  .title { margin-bottom: 0.75rem; }
+  .nav { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .navItem { flex: 0 0 auto; white-space: nowrap; min-height: 44px; }
+  .content { padding: 1rem; max-width: 100%; }
+  .grid3, .grid2 { grid-template-columns: 1fr; }
+  .card { padding: 1rem; }
+}

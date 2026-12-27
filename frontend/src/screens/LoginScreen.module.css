@@ -333,3 +333,21 @@
     background: var(--bg-hover);
     color: var(--color-brand);
 }
+/* Touch & accessibility fixes (audit 2026-12-27) */
+.forgotLink {
+  background: transparent;
+  border: none;
+  padding: 8px 4px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  font-family: inherit;
+}
+.pageThemeToggle { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.passwordToggle { min-width: 44px; min-height: 44px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.checkboxLabel { min-height: 44px; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.checkboxLabel input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; flex: 0 0 auto; }
+.submitButton { min-height: 48px; }
+.input { font-size: 16px; }
+.loginFooter a, .footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }

@@ -292,3 +292,21 @@
 }
 .modeTab:hover { background: var(--bg-hover); color: var(--text-primary); }
 .modeTabActive, .modeTabActive:hover { background: rgba(194, 65, 12, 0.14); border-color: var(--color-brand); color: var(--color-brand); }
+/* Touch & accessibility fixes (audit 2026-12-27) */
+.search { height: 44px; width: min(260px, 100%); }
+.search input { min-height: 0; font-size: 14px; }
+.modeTab { min-height: 44px; }
+.previewButton, .generateButton { min-height: 44px; }
+.downloadButton { min-width: 44px; min-height: 44px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.tableWrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.historyHeader { flex-wrap: wrap; gap: 10px; }
+.historyHeader .search { flex: 0 1 260px; }
+@media (max-width: 640px) {
+  .container { padding: 1rem; }
+  .generator, .history { padding: 1rem; }
+  .historyHeader { flex-direction: column; align-items: stretch; }
+  .historyHeader .search { flex: 1 1 auto; width: 100%; }
+  .grid { grid-template-columns: 1fr; }
+  .generateAction { flex-wrap: wrap; }
+  .previewButton, .generateButton { flex: 1 1 160px; }
+}

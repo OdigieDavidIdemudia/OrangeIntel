@@ -735,6 +735,7 @@ const ThreatsView = ({ isPublic = false }) => {
     };
 
     const handlePurge = async () => {
+        if (!window.confirm('Clean DB removes threats classified as irrelevant or off-topic from the queue. This cannot be undone. Continue?')) return;
         const tid = toast.loading('Scanning...');
         try { const res = await axios.post('/api/threats/purge-irrelevant'); const n = res.data.count; toast.success(n === 0 ? 'Queue clean.' : `Removed ${n} items.`, { id: tid }); if (n > 0) fetchThreats(); }
         catch { toast.error('Purge failed', { id: tid }); }
@@ -1021,25 +1022,21 @@ const ThreatsView = ({ isPublic = false }) => {
                         </p>
                     </div>
                     <div className={styles.headerActions}>
-                        <button className={styles.headerActionButton} onClick={() => { fetchThreats(true); fetchActioning(); }} disabled={refreshing} title="Refresh">
+                        <button className={styles.headerActionButton} onClick={() => { fetchThreats(true); fetchActioning(); }} disabled={refreshing} title="Refresh" aria-label="Refresh queue">
                             <RotateCw size={14} className={refreshing ? styles.animateSpin : ''}/>
                         </button>
-                        {isPublic ? (
-                            <Link to="/login" state={{ from: { pathname: '/threats' } }} className={styles.headerIngestButton} style={{ textDecoration: 'none' }}>
-                                <LogIn size={12}/> Analyst sign in
-                            </Link>
-                        ) : (isActioning && actioningTab === 'ACKNOWLEDGED') ? (
-                            <button className={styles.headerActionButton} onClick={handleExportCSV} title="Export to CSV" style={{ color: 'var(--color-success)' }}>
+                        {isPublic ? null : (isActioning && actioningTab === 'ACKNOWLEDGED') ? (
+                            <button className={styles.headerActionButton} onClick={handleExportCSV} title="Export to CSV" aria-label="Export to CSV" style={{ color: 'var(--color-success)' }}>
                                 <Download size={14}/>
                             </button>
-                        ) : (
+                        ) : isAdmin ? (
                             <>
-                                <button className={styles.headerActionButton} onClick={handlePurge} title="Clean DB"><Database size={14}/></button>
-                                <button className={styles.headerActionButton} onClick={handleMispSync} title="Sync from MISP"><Share2 size={14}/></button>
-                                <button className={styles.headerActionButton} onClick={handleAiEnrich} title="AI enrich pending threats"><Sparkles size={14}/></button>
+                                <button className={styles.headerActionButton} onClick={handlePurge} title="Clean DB — remove irrelevant threats" aria-label="Clean DB"><Database size={14}/></button>
+                                <button className={styles.headerActionButton} onClick={handleMispSync} title="Sync from MISP" aria-label="Sync from MISP"><Share2 size={14}/></button>
+                                <button className={styles.headerActionButton} onClick={handleAiEnrich} title="AI enrich pending threats" aria-label="AI enrich pending threats"><Sparkles size={14}/></button>
                                 <button className={styles.headerIngestButton} onClick={handleIngest}><Zap size={12}/> Ingest Live Data</button>
                             </>
-                        )}
+                        ) : null}
                     </div>
                 </div>
 

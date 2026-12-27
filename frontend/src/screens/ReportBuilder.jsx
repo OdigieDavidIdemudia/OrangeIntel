@@ -21,6 +21,8 @@ const ReportBuilder = () => {
     });
     const [generating, setGenerating] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [historyQuery, setHistoryQuery] = useState('');
+    const [advisoryError, setAdvisoryError] = useState(false);
 
     const fetchData = useCallback(async () => {
         try {
@@ -29,8 +31,10 @@ const ReportBuilder = () => {
             try {
                 const res = await axios.get('/api/advisories');
                 advisories = res.data;
+                setAdvisoryError(false);
             } catch (error) {
                 console.error("Failed to fetch advisories", error);
+                setAdvisoryError(true);
             }
 
             let reportsData = [];
@@ -237,6 +241,13 @@ const ReportBuilder = () => {
                             placeholder="Select a Threat Advisory or Assessment..."
                         />
                         <span className={styles.hint}>The source intelligence product this report will distill.</span>
+                        {sources.length === 0 && (
+                            <span className={styles.hint} role="status">
+                                {advisoryError
+                                    ? 'Advisory sources could not be loaded right now.'
+                                    : 'No advisories are available yet. Daily Activity Report is available under the first tab.'}
+                            </span>
+                        )}
                     </div>
 
                     <div className={styles.field}>
@@ -278,8 +289,14 @@ const ReportBuilder = () => {
                 <div className={styles.historyHeader}>
                     <h3>Production History</h3>
                     <div className={styles.search}>
-                        <Search size={14} />
-                        <input placeholder="Filter report archives..." />
+                        <Search size={14} aria-hidden="true" />
+                        <input
+                            type="search"
+                            aria-label="Filter report archives"
+                            placeholder="Filter report archives..."
+                            value={historyQuery}
+                            onChange={(e) => setHistoryQuery(e.target.value)}
+                        />
                     </div>
                 </div>
 
@@ -296,7 +313,13 @@ const ReportBuilder = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {reports.map((r, index) => (
+                            {reports
+                                .filter(r => {
+                                    const q = historyQuery.trim().toLowerCase();
+                                    if (!q) return true;
+                                    return `${r.title || ''} ${r.reportType || ''} ${r.classification || ''}`.toLowerCase().includes(q);
+                                })
+                                .map((r, index) => (
                                 <tr key={r.id}>
                                     <td style={{ color: 'var(--text-muted)', fontSize: '11px' }}>{index + 1}</td>
                                     <td className={styles.topicCell}>{r.title || 'Untitled Intelligence Product'}</td>
@@ -327,8 +350,19 @@ const ReportBuilder = () => {
                             ))}
                             {reports.length === 0 && (
                                 <tr>
-                                    <td colSpan={6} style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)', fontSize: '13px' }}>
+                                    <td colSpan={6} style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)', fontSize: '14px' }}>
                                         No intelligence products have been generated yet.
+                                    </td>
+                                </tr>
+                            )}
+                            {reports.length > 0 && reports.filter(r => {
+                                const q = historyQuery.trim().toLowerCase();
+                                if (!q) return true;
+                                return `${r.title || ''} ${r.reportType || ''} ${r.classification || ''}`.toLowerCase().includes(q);
+                            }).length === 0 && (
+                                <tr>
+                                    <td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)', fontSize: '14px' }}>
+                                        No reports match “{historyQuery}”.
                                     </td>
                                 </tr>
                             )}

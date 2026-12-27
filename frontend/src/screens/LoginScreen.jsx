@@ -112,7 +112,7 @@ const LoginScreen = () => {
                 <h1 className={styles.title}>Secure Login</h1>
                 <p className={styles.subtitle}>Access your real-time threat intelligence platform</p>
 
-                {error && <div className={styles.error}>{error}</div>}
+                {error && <div className={styles.error} role="alert">{error}</div>}
 
                 <form onSubmit={handleSubmit} className={styles.form}>
                     <div className={styles.formGroup}>
@@ -134,7 +134,13 @@ const LoginScreen = () => {
                     <div className={styles.formGroup}>
                         <div className={styles.labelRow}>
                             <label className={styles.label}>Password</label>
-                            <a href="#" className={styles.forgotLink}>Forgot?</a>
+                            <button
+                                type="button"
+                                className={styles.forgotLink}
+                                onClick={() => setError('Password resets are handled by your administrator. Contact your security administrator to reset your password.')}
+                            >
+                                Forgot?
+                            </button>
                         </div>
                         <div className={styles.inputWrapper}>
                             <input
@@ -151,6 +157,8 @@ const LoginScreen = () => {
                                 className={styles.passwordToggle}
                                 onClick={() => setShowPassword(!showPassword)}
                                 disabled={requiresMfa}
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                title={showPassword ? 'Hide password' : 'Show password'}
                             >
                                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                             </button>
